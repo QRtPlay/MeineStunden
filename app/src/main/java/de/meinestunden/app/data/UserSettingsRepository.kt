@@ -28,7 +28,8 @@ data class UserSettings(
     val backupUri: String? = null,
     val backupFrequency: BackupFrequency = BackupFrequency.DAILY,
     val userName: String? = null,
-    val dateOfBirth: String? = null // "YYYY-MM-DD"
+    val dateOfBirth: String? = null, // "YYYY-MM-DD"
+    val language: String = "" // "", "en", "de"
 )
 
 class UserSettingsRepository(private val context: Context) {
@@ -49,6 +50,7 @@ class UserSettingsRepository(private val context: Context) {
         private val BACKUP_FREQUENCY = stringPreferencesKey("backup_frequency")
         private val USER_NAME = stringPreferencesKey("user_name")
         private val DATE_OF_BIRTH = stringPreferencesKey("date_of_birth")
+        private val LANGUAGE = stringPreferencesKey("language")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -58,7 +60,7 @@ class UserSettingsRepository(private val context: Context) {
             federalState = prefs[FEDERAL_STATE] ?: "North Rhine-Westphalia",
             birthYear = prefs[BIRTH_YEAR] ?: 1995,
             birthMonth = prefs[BIRTH_MONTH] ?: 1,
-            taxClass = prefs[TAX_CLASS] ?: prefs[TAX_CLASS] ?: 1,
+            taxClass = prefs[TAX_CLASS] ?: 1,
             churchMember = prefs[CHURCH_MEMBER] ?: false,
             childrenUnder25 = prefs[CHILDREN_UNDER_25] ?: 0,
             childAllowance = prefs[CHILD_ALLOWANCE] ?: 0.0,
@@ -70,7 +72,8 @@ class UserSettingsRepository(private val context: Context) {
             backupUri = prefs[BACKUP_URI],
             backupFrequency = freq,
             userName = prefs[USER_NAME],
-            dateOfBirth = prefs[DATE_OF_BIRTH]
+            dateOfBirth = prefs[DATE_OF_BIRTH],
+            language = prefs[LANGUAGE] ?: ""
         )
     }
 
@@ -129,6 +132,12 @@ class UserSettingsRepository(private val context: Context) {
     suspend fun saveBackupFrequency(frequency: BackupFrequency) {
         context.dataStore.edit { prefs ->
             prefs[BACKUP_FREQUENCY] = frequency.name
+        }
+    }
+
+    suspend fun saveLanguage(language: String) {
+        context.dataStore.edit { prefs ->
+            prefs[LANGUAGE] = language
         }
     }
 }

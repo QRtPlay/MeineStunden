@@ -26,7 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -481,19 +481,20 @@ fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
         }
     }
 
-    val currentLangLabel = when (AppCompatDelegate.getApplicationLocales().toLanguageTags()) {
-        "de" -> "Deutsch"
-        "en" -> "English"
+    val currentLangLabel = when {
+        AppCompatDelegate.getApplicationLocales().toLanguageTags().startsWith("de") -> "Deutsch"
+        AppCompatDelegate.getApplicationLocales().toLanguageTags().startsWith("en") -> "English"
         else -> stringResource(R.string.system_default)
     }
 
-    val versionName = remember(context) {
+    val packageInfo = remember(context) {
         try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0-beta.1"
+            context.packageManager.getPackageInfo(context.packageName, 0)
         } catch (e: Exception) {
-            "1.0.0-beta.1"
+            null
         }
     }
+    val versionName = packageInfo?.versionName ?: "1.0.0"
 
     Scaffold(
         topBar = {
@@ -501,7 +502,7 @@ fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -652,7 +653,7 @@ fun PersonalDataScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.row_personal_data)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -826,7 +827,7 @@ fun BackupRestoreScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.row_backup_restore)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -1026,7 +1027,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.row_privacy)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -1055,8 +1056,13 @@ fun PrivacyScreen(onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageScreen(onBack: () -> Unit) {
-    val currentTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    var selectedTag by remember { mutableStateOf(if (currentTag.isEmpty()) "" else currentTag) }
+    val context = LocalContext.current
+    val settingsRepo = remember { UserSettingsRepository(context) }
+    val settings by settingsRepo.settingsFlow.collectAsState(initial = UserSettings())
+
+    var selectedTag by remember(settings.language) {
+        mutableStateOf(settings.language)
+    }
 
     Scaffold(
         topBar = {
@@ -1064,7 +1070,7 @@ fun LanguageScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.row_language)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -1083,22 +1089,29 @@ fun LanguageScreen(onBack: () -> Unit) {
                 "en" to "English"
             )
             options.forEach { (tag, label) ->
+                val isSelected = selectedTag == tag
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
                             selectedTag = tag
                             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                            CoroutineScope(Dispatchers.IO).launch {
+                                settingsRepo.saveLanguage(tag)
+                            }
                         }
                         .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     RadioButton(
-                        selected = selectedTag == tag,
+                        selected = isSelected,
                         onClick = {
                             selectedTag = tag
                             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                            CoroutineScope(Dispatchers.IO).launch {
+                                settingsRepo.saveLanguage(tag)
+                            }
                         }
                     )
                     Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -1119,13 +1132,7 @@ fun AboutScreen(onBack: () -> Unit) {
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.0.0-beta.1"
-    val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-        packageInfo?.longVersionCode?.toInt() ?: 1
-    } else {
-        @Suppress("DEPRECATION")
-        packageInfo?.versionCode ?: 1
-    }
+    val versionName = packageInfo?.versionName ?: "1.0.0"
 
     Scaffold(
         topBar = {
@@ -1133,7 +1140,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.row_about)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -1147,7 +1154,7 @@ fun AboutScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-            Text("Version $versionName ($versionCode)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+            Text("Version $versionName", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
             Text(stringResource(R.string.made_with_ai), style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -1162,7 +1169,7 @@ fun HelpScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.row_help)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -1188,7 +1195,7 @@ fun ContactScreen(onBack: () -> Unit) {
                 title = { Text(stringResource(R.string.row_contact)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
