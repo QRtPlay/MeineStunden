@@ -33,7 +33,7 @@ Private working-hours tracker for employees in Germany (Android). Offline, no ad
 ---
 
 ## Download and Install
-Open the [Releases page](https://github.com/meinestunden/MeineStunden/releases/latest), download the latest `.apk` file, open it on your phone and allow the installation when Android asks. Android may show a Play Protect warning because the app is not from the Play Store. Requires Android 12 or newer. Updates install over the old version. Verify the download with `shasum -a 256 <file>` against the checksum on the release page.
+Open the [Releases page](https://github.com/QRtPlay/MeineStunden/releases), download the latest `.apk` file, open it on your phone and allow the installation when Android asks. Android may show a Play Protect warning because the app is not from the Play Store. Requires Android 12 or newer. Updates install over the old version. Verify the download with `shasum -a 256 <file>` against the checksum on the release page.
 
 ---
 
