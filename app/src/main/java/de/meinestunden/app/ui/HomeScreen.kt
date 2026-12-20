@@ -1099,6 +1099,7 @@ fun LanguageScreen(onBack: () -> Unit) {
                             CoroutineScope(Dispatchers.IO).launch {
                                 settingsRepo.saveLanguage(tag)
                             }
+                            (context as? android.app.Activity)?.recreate()
                         }
                         .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1112,6 +1113,7 @@ fun LanguageScreen(onBack: () -> Unit) {
                             CoroutineScope(Dispatchers.IO).launch {
                                 settingsRepo.saveLanguage(tag)
                             }
+                            (context as? android.app.Activity)?.recreate()
                         }
                     )
                     Text(label, style = MaterialTheme.typography.bodyLarge)
