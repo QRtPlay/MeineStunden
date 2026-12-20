@@ -1,3 +1,129 @@
 <resources>
     <string name="app_name">MeineStunden</string>
+    <string name="add_employer">Add employer</string>
+    <string name="no_employers_yet">No employers yet.</string>
+    <string name="tap_add_employer_start">Tap \"Add employer\" to start tracking working hours.</string>
+    <string name="this_month">This month</string>
+    <string name="net">Net</string>
+    <string name="from_payslip">From payslip</string>
+    <string name="estimate">Estimate</string>
+    <string name="show_archived">Show archived</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="close">Close</string>
+    <string name="delete_employer_confirm">Delete %1$s? All hours, payslip data and wages for this employer will be permanently deleted.</string>
+
+    <!-- Job Dialog -->
+    <string name="edit_employer">Edit employer</string>
+    <string name="employer_name">Employer name</string>
+    <string name="type">Type</string>
+    <string name="full_time">Full-time</string>
+    <string name="part_time">Part-time</string>
+    <string name="mini_job">Mini job</string>
+    <string name="student_job">Student job</string>
+    <string name="hourly_wage_prompt">Hourly wage in euros (default 13,90)</string>
+    <string name="federal_state">Federal state</string>
+    <string name="main_job">Main job</string>
+    <string name="type_change_warning">Changing the type changes how the estimate is calculated.</string>
+    <string name="opt_out_pension">I opted out of pension insurance</string>
+    <string name="employer_pays_flat_tax">My employer pays the flat tax</string>
+    <string name="student_20h_limit">Within the 20-hours-per-week limit (lecture period)</string>
+    <string name="weekly_contract_hours">Weekly contract hours (optional)</string>
+    <string name="working_days_per_week">Working days per week</string>
+    <string name="opening_balance_minutes">Opening balance of unpaid hours (minutes)</string>
+    <string name="wage_history">Wage History</string>
+    <string name="valid_from_date">Valid from (YYYY-MM-DD)</string>
+    <string name="wage_eur">Wage (€)</string>
+    <string name="add_wage_entry">Add Wage Entry</string>
+    <string name="remove">Remove</string>
+
+    <!-- Job Screen & Calendar -->
+    <string name="hours_this_month">Hours this month</string>
+    <string name="total_hours_worked_carry">Total hours (worked + carry-in)</string>
+    <string name="paid_hours">Paid hours</string>
+    <string name="not_entered_zero">0 (not entered)</string>
+    <string name="gross">Gross</string>
+    <string name="deductions">Deductions</string>
+    <string name="remove_payslip_data">Remove payslip data</string>
+    <string name="edit_payslip">Edit Payslip</string>
+    <string name="enter_payslip">Enter Payslip</string>
+    <string name="tap_date_add_view">Tap a date to add or view hours:</string>
+    <string name="entries_this_month">Entries this month:</string>
+    <string name="duration">Duration</string>
+
+    <!-- Day & Hours Dialogs -->
+    <string name="add_hours_for">Add hours for %1$s</string>
+    <string name="hours_for">Hours for %1$s</string>
+    <string name="start_time">Start time (HH:MM)</string>
+    <string name="end_time">End time (HH:MM)</string>
+    <string name="break_minutes">Break in minutes</string>
+    <string name="planned_shift">Planned shift</string>
+    <string name="note_optional">Note (optional)</string>
+    <string name="add_another_shift">Add another shift</string>
+    <string name="delete_hours_confirm">Delete the hours for %1$s?</string>
+    <string name="no_shifts_recorded">No shifts recorded for this day.</string>
+
+    <!-- Payslip Dialog -->
+    <string name="enter_payslip_data">Enter Payslip Data</string>
+    <string name="paid_hours_decimal">Paid hours (optional, decimal)</string>
+    <string name="gross_eur_opt">Gross (€, optional)</string>
+    <string name="wage_tax_eur_opt">Wage Tax (€, optional)</string>
+    <string name="soli_eur_opt">Solidarity Surcharge (€, optional)</string>
+    <string name="church_tax_eur_opt">Church Tax (€, optional)</string>
+    <string name="health_ins_eur_opt">Health Insurance (€, optional)</string>
+    <string name="care_ins_eur_opt">Care Insurance (€, optional)</string>
+    <string name="pension_ins_eur_opt">Pension Insurance (€, optional)</string>
+    <string name="unemployment_ins_eur_opt">Unemployment Ins. (€, optional)</string>
+    <string name="net_eur_opt">Net (€, optional)</string>
+
+    <!-- Welcome / Initial Setup -->
+    <string name="welcome_title">Welcome! Please enter your details</string>
+    <string name="welcome_subtitle">Please enter your name, date of birth, and tax class. Once saved, name and date of birth cannot be changed (only deleted and re-entered).</string>
+    <string name="your_name_employee">Your Name (Employee)</string>
+    <string name="date_of_birth">Date of Birth</string>
+    <string name="tax_class">Tax Class</string>
+    <string name="tax_class_helper">I single, II single parent, III/IV/V married, VI second job</string>
+    <string name="save_continue">Save &amp; Continue</string>
+
+    <!-- Settings & Profile -->
+    <string name="settings_profile">Settings &amp; Profile</string>
+    <string name="personal_data_profile">Personal Data (Employee Profile)</string>
+    <string name="locked_profile_note">Name and Date of Birth are locked. You can delete the profile to re-enter from the start.</string>
+    <string name="update_tax_class">Update Tax Class</string>
+    <string name="delete_profile">Delete Profile</string>
+    <string name="backup_frequency">Backup Frequency</string>
+    <string name="backup_folder">Backup Folder</string>
+    <string name="folder_selected">Folder selected: %1$s</string>
+    <string name="no_folder_selected">No backup folder selected.</string>
+    <string name="choose_backup_folder">Choose Backup Folder</string>
+    <string name="back_up_now">Back up now</string>
+    <string name="backing_up">Backing up...</string>
+    <string name="share_backup">Share backup...</string>
+    <string name="available_backups">Available Backups</string>
+    <string name="no_backups_found">No backups found in folder.</string>
+    <string name="restore">Restore</string>
+    <string name="restore_data">Restore Data</string>
+    <string name="restore_from_file">Restore from file...</string>
+    <string name="restore_confirm_title">Restore from backup?</string>
+    <string name="restore_confirm_message">Restore from backup? Current data will be replaced by the backup. Proceed?</string>
+    <string name="select_date">Select Date</string>
+
+    <!-- PDF & Warnings -->
+    <string name="simple_summary">Simple Summary</string>
+    <string name="advanced_summary">Advanced Summary</string>
+    <string name="employee">Employee</string>
+    <string name="employer">Employer</string>
+    <string name="month">Month</string>
+    <string name="date">Date</string>
+    <string name="day">Day</string>
+    <string name="start">Start</string>
+    <string name="break_col">Break</string>
+    <string name="end">End</string>
+    <string name="hourly_wage">Hourly Wage</string>
+    <string name="estimate_not_official">Estimate, not an official payslip</string>
+    <string name="made_with_ai">Made with AI under human supervision. Estimates only, not an official payslip.</string>
 </resources>

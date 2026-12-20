@@ -1,0 +1,129 @@
+<resources>
+    <string name="app_name">MeineStunden</string>
+    <string name="add_employer">Arbeitgeber hinzufügen</string>
+    <string name="no_employers_yet">Noch keine Arbeitgeber vorhanden.</string>
+    <string name="tap_add_employer_start">Tippe auf \"Arbeitgeber hinzufügen\", um Arbeitsstunden zu erfassen.</string>
+    <string name="this_month">Diesen Monat</string>
+    <string name="net">Netto</string>
+    <string name="from_payslip">Laut Abrechnung</string>
+    <string name="estimate">Schätzung</string>
+    <string name="show_archived">Archivierte anzeigen</string>
+    <string name="archive">Archivieren</string>
+    <string name="unarchive">Wiederherstellen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="delete">Löschen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+    <string name="close">Schließen</string>
+    <string name="delete_employer_confirm">%1$s löschen? Alle Stunden, Abrechnungsdaten und Löhne für diesen Arbeitgeber werden unwiderruflich gelöscht.</string>
+
+    <!-- Job Dialog -->
+    <string name="edit_employer">Arbeitgeber bearbeiten</string>
+    <string name="employer_name">Arbeitgebername</string>
+    <string name="type">Typ</string>
+    <string name="full_time">Vollzeit</string>
+    <string name="part_time">Teilzeit</string>
+    <string name="mini_job">Minijob</string>
+    <string name="student_job">Werkstudent</string>
+    <string name="hourly_wage_prompt">Stundenlohn in Euro (Standard 13,90)</string>
+    <string name="federal_state">Bundesland</string>
+    <string name="main_job">Hauptjob</string>
+    <string name="type_change_warning">Das Ändern des Typs beeinflusst die Berechnung der Schätzung.</string>
+    <string name="opt_out_pension">Ich habe mich von der Rentenversicherung befreien lassen</string>
+    <string name="employer_pays_flat_tax">Arbeitgeber zahlt Pauschalsteuer</string>
+    <string name="student_20h_limit">Innerhalb der 20-Stunden-Grenze (Vorlesungszeit)</string>
+    <string name="weekly_contract_hours">Wöchentliche vertragliche Stunden (optional)</string>
+    <string name="working_days_per_week">Arbeitstage pro Woche</string>
+    <string name="opening_balance_minutes">Übertrag unbezahlter Stunden (Minuten)</string>
+    <string name="wage_history">Lohnverlauf</string>
+    <string name="valid_from_date">Gültig ab (YYYY-MM-DD)</string>
+    <string name="wage_eur">Lohn (€)</string>
+    <string name="add_wage_entry">Lohn hinzufügen</string>
+    <string name="remove">Entfernen</string>
+
+    <!-- Job Screen & Calendar -->
+    <string name="hours_this_month">Stunden diesen Monat</string>
+    <string name="total_hours_worked_carry">Gesamtstunden (gearbeitet + Übertrag)</string>
+    <string name="paid_hours">Bezahlte Stunden</string>
+    <string name="not_entered_zero">0 (nicht eingegeben)</string>
+    <string name="gross">Brutto</string>
+    <string name="deductions">Abzüge</string>
+    <string name="remove_payslip_data">Abrechnungsdaten entfernen</string>
+    <string name="edit_payslip">Abrechnung bearbeiten</string>
+    <string name="enter_payslip">Abrechnung eingeben</string>
+    <string name="tap_date_add_view">Tippe auf ein Datum, um Stunden hinzuzufügen oder anzusehen:</string>
+    <string name="entries_this_month">Einträge diesen Monat:</string>
+    <string name="duration">Dauer</string>
+
+    <!-- Day & Hours Dialogs -->
+    <string name="add_hours_for">Stunden hinzufügen für %1$s</string>
+    <string name="hours_for">Stunden für %1$s</string>
+    <string name="start_time">Beginn (HH:MM)</string>
+    <string name="end_time">Ende (HH:MM)</string>
+    <string name="break_minutes">Pause (Minuten)</string>
+    <string name="planned_shift">Geplante Schicht</string>
+    <string name="note_optional">Notiz (optional)</string>
+    <string name="add_another_shift">Weitere Schicht hinzufügen</string>
+    <string name="delete_hours_confirm">Stunden für %1$s löschen?</string>
+    <string name="no_shifts_recorded">Keine Schichten für diesen Tag erfasst.</string>
+
+    <!-- Payslip Dialog -->
+    <string name="enter_payslip_data">Abrechnungsdaten eingeben</string>
+    <string name="paid_hours_decimal">Bezahlte Stunden (optional, Dezimal)</string>
+    <string name="gross_eur_opt">Brutto (€, optional)</string>
+    <string name="wage_tax_eur_opt">Lohnsteuer (€, optional)</string>
+    <string name="soli_eur_opt">Solidaritätszuschlag (€, optional)</string>
+    <string name="church_tax_eur_opt">Kirchensteuer (€, optional)</string>
+    <string name="health_ins_eur_opt">Krankenversicherung (€, optional)</string>
+    <string name="care_ins_eur_opt">Pflegeversicherung (€, optional)</string>
+    <string name="pension_ins_eur_opt">Rentenversicherung (€, optional)</string>
+    <string name="unemployment_ins_eur_opt">Arbeitslosenversicherung (€, optional)</string>
+    <string name="net_eur_opt">Netto (€, optional)</string>
+
+    <!-- Welcome / Initial Setup -->
+    <string name="welcome_title">Willkommen! Bitte geben Sie Ihre Daten ein</string>
+    <string name="welcome_subtitle">Bitte geben Sie Ihren Namen, Ihr Geburtsdatum und Ihre Steuerklasse an. Nach dem Speichern können Name und Geburtsdatum nicht mehr geändert werden (nur durch Löschen und neuerliches Eingeben).</string>
+    <string name="your_name_employee">Ihr Name (Arbeitnehmer)</string>
+    <string name="date_of_birth">Geburtsdatum</string>
+    <string name="tax_class">Steuerklasse</string>
+    <string name="tax_class_helper">I ledig, II alleinerziehend, III/IV/V verheiratet, VI Zweitjob</string>
+    <string name="save_continue">Speichern &amp; Fortfahren</string>
+
+    <!-- Settings & Profile -->
+    <string name="settings_profile">Einstellungen &amp; Profil</string>
+    <string name="personal_data_profile">Persönliche Daten (Profil)</string>
+    <string name="locked_profile_note">Name und Geburtsdatum sind gesperrt. Sie können das Profil löschen, um von vorne zu beginnen.</string>
+    <string name="update_tax_class">Steuerklasse aktualisieren</string>
+    <string name="delete_profile">Profil löschen</string>
+    <string name="backup_frequency">Sicherungshäufigkeit</string>
+    <string name="backup_folder">Sicherungsordner</string>
+    <string name="folder_selected">Ausgewählter Ordner: %1$s</string>
+    <string name="no_folder_selected">Kein Sicherungsordner ausgewählt.</string>
+    <string name="choose_backup_folder">Sicherungsordner wählen</string>
+    <string name="back_up_now">Jetzt sichern</string>
+    <string name="backing_up">Sicherung läuft...</string>
+    <string name="share_backup">Sicherung teilen...</string>
+    <string name="available_backups">Verfügbare Sicherungen</string>
+    <string name="no_backups_found">Keine Sicherungen im Ordner gefunden.</string>
+    <string name="restore">Wiederherstellen</string>
+    <string name="restore_data">Daten wiederherstellen</string>
+    <string name="restore_from_file">Aus Datei wiederherstellen...</string>
+    <string name="restore_confirm_title">Aus Sicherung wiederherstellen?</string>
+    <string name="restore_confirm_message">Aus Sicherung wiederherstellen? Aktuelle Daten werden durch die Sicherung ersetzt. Fortfahren?</string>
+    <string name="select_date">Datum auswählen</string>
+
+    <!-- PDF & Warnings -->
+    <string name="simple_summary">Einfache Übersicht</string>
+    <string name="advanced_summary">Ausführliche Übersicht</string>
+    <string name="employee">Arbeitnehmer</string>
+    <string name="employer">Arbeitgeber</string>
+    <string name="month">Monat</string>
+    <string name="date">Datum</string>
+    <string name="day">Tag</string>
+    <string name="start">Beginn</string>
+    <string name="break_col">Pause</string>
+    <string name="end">Ende</string>
+    <string name="hourly_wage">Stundenlohn</string>
+    <string name="estimate_not_official">Schätzung, keine offizielle Lohnabrechnung</string>
+    <string name="made_with_ai">Mit KI unter menschlicher Aufsicht erstellt. Nur Schätzungen, keine offizielle Lohnabrechnung.</string>
+</resources>
