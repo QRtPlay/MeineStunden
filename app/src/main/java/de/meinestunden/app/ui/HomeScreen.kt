@@ -3,8 +3,10 @@ package de.meinestunden.app.ui
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +19,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +40,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,11 +61,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.documentfile.provider.DocumentFile
+import de.meinestunden.app.R
 import de.meinestunden.app.data.AppDatabase
 import de.meinestunden.app.data.BackupFrequency
 import de.meinestunden.app.data.BackupManager
@@ -112,7 +127,7 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
     }
 
     var showAddDialog by remember { mutableStateOf(false) }
-    var showSettingsDialog by remember { mutableStateOf(false) }
+    var showSettingsScreen by remember { mutableStateOf(false) }
     var jobToEdit by remember { mutableStateOf<JobEntity?>(null) }
     var jobToDelete by remember { mutableStateOf<JobEntity?>(null) }
 
@@ -123,7 +138,7 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                     BrandLogo(height = 36.dp)
                 },
                 actions = {
-                    IconButton(onClick = { showSettingsDialog = true }) {
+                    IconButton(onClick = { showSettingsScreen = true }) {
                         Text("⚙", style = MaterialTheme.typography.titleLarge)
                     }
                 }
@@ -131,7 +146,7 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { showAddDialog = true }) {
-                Text("Add employer")
+                Text(stringResource(R.string.add_employer))
             }
         }
     ) { padding ->
@@ -144,8 +159,8 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("No employers yet.", style = MaterialTheme.typography.titleMedium)
-                    Text("Tap \"Add employer\" to start tracking working hours.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+                    Text(stringResource(R.string.no_employers_yet), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.tap_add_employer_start), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
                 }
             } else {
                 LazyColumn(
@@ -158,7 +173,7 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                         val figures = item.figures
                         val hoursStr = figures?.let { HoursCalculator.formatHm(it.hoursMinutes) } ?: "0:00"
                         val netStr = figures?.let { PayCalculator.formatEuro(it.netCents) } ?: "0,00 €"
-                        val label = if (figures?.fromPayslip == true) "From payslip" else "Estimate"
+                        val label = if (figures?.fromPayslip == true) stringResource(R.string.from_payslip) else stringResource(R.string.estimate)
 
                         var menuExpanded by remember { mutableStateOf(false) }
 
@@ -188,21 +203,21 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                                         }
                                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                                             DropdownMenuItem(
-                                                text = { Text("Edit") },
+                                                text = { Text(stringResource(R.string.edit)) },
                                                 onClick = {
                                                     menuExpanded = false
                                                     jobToEdit = job
                                                 }
                                             )
                                             DropdownMenuItem(
-                                                text = { Text(if (job.archived) "Unarchive" else "Archive") },
+                                                text = { Text(if (job.archived) stringResource(R.string.unarchive) else stringResource(R.string.archive)) },
                                                 onClick = {
                                                     menuExpanded = false
                                                     viewModel.archiveJob(job, !job.archived)
                                                 }
                                             )
                                             DropdownMenuItem(
-                                                text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                                                text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
                                                 onClick = {
                                                     menuExpanded = false
                                                     jobToDelete = job
@@ -216,9 +231,9 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("This month: $hoursStr h", style = MaterialTheme.typography.bodyMedium)
+                                    Text("${stringResource(R.string.this_month)}: $hoursStr h", style = MaterialTheme.typography.bodyMedium)
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text("Net: $netStr", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                                        Text("${stringResource(R.string.net)}: $netStr", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                                         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                                     }
                                 }
@@ -234,7 +249,7 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Show archived", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.show_archived), style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = showArchived, onCheckedChange = { viewModel.setShowArchived(it) })
             }
         }
@@ -268,8 +283,8 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
         )
     }
 
-    if (showSettingsDialog) {
-        SettingsDialog(onDismiss = { showSettingsDialog = false })
+    if (showSettingsScreen) {
+        FullSettingsScreen(onDismiss = { showSettingsScreen = false })
     }
 
     jobToEdit?.let { job ->
@@ -283,18 +298,18 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
     jobToDelete?.let { job ->
         AlertDialog(
             onDismissRequest = { jobToDelete = null },
-            title = { Text("Delete ${job.name}?") },
-            text = { Text("Delete ${job.name}? All hours, payslip data and wages for this employer will be permanently deleted.") },
+            title = { Text(stringResource(R.string.delete_employer_confirm, job.name)) },
+            text = { Text(stringResource(R.string.delete_employer_confirm, job.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.deleteJob(job)
                         jobToDelete = null
                     }
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { jobToDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { jobToDelete = null }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -318,7 +333,7 @@ private fun InitialSetupDialog(onSave: (String, String, Int) -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 BrandLogo(height = 40.dp)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Welcome! Please enter your details")
+                Text(stringResource(R.string.welcome_title))
             }
         },
         text = {
@@ -326,12 +341,12 @@ private fun InitialSetupDialog(onSave: (String, String, Int) -> Unit) {
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Please enter your name, date of birth, and tax class. Once saved, name and date of birth cannot be changed (only deleted and re-entered).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                Text(stringResource(R.string.welcome_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Your Name (Employee)") },
+                    label = { Text(stringResource(R.string.your_name_employee)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -344,7 +359,7 @@ private fun InitialSetupDialog(onSave: (String, String, Int) -> Unit) {
                     OutlinedTextField(
                         value = dobStr,
                         onValueChange = {},
-                        label = { Text("Date of Birth") },
+                        label = { Text(stringResource(R.string.date_of_birth)) },
                         singleLine = true,
                         readOnly = true,
                         enabled = false,
@@ -352,7 +367,7 @@ private fun InitialSetupDialog(onSave: (String, String, Int) -> Unit) {
                     )
                 }
 
-                Text("Tax Class", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.tax_class), style = MaterialTheme.typography.labelLarge)
                 val rows = ROMAN_NUMERALS.chunked(3)
                 rows.forEach { rowItems ->
                     Row(
@@ -371,7 +386,7 @@ private fun InitialSetupDialog(onSave: (String, String, Int) -> Unit) {
                         }
                     }
                 }
-                Text("I single, II single parent, III/IV/V married, VI second job", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                Text(stringResource(R.string.tax_class_helper), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
             }
         },
         confirmButton = {
@@ -380,7 +395,7 @@ private fun InitialSetupDialog(onSave: (String, String, Int) -> Unit) {
                 onClick = {
                     onSave(name, dbIsoStr, taxClass)
                 }
-            ) { Text("Save & Continue") }
+            ) { Text(stringResource(R.string.save_continue)) }
         }
     )
 
@@ -396,22 +411,230 @@ private fun InitialSetupDialog(onSave: (String, String, Int) -> Unit) {
     }
 }
 
+// -------------------------------------------------------------------------
+// RESTRUCTURED SETTINGS (Full-screen grouped list + 7 dedicated sub-screens)
+// -------------------------------------------------------------------------
+
+sealed class SettingsRoute {
+    object Main : SettingsRoute()
+    object PersonalData : SettingsRoute()
+    object BackupRestore : SettingsRoute()
+    object Privacy : SettingsRoute()
+    object Language : SettingsRoute()
+    object About : SettingsRoute()
+    object Help : SettingsRoute()
+    object Contact : SettingsRoute()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsDialog(onDismiss: () -> Unit) {
+fun FullSettingsScreen(onDismiss: () -> Unit) {
+    var route by remember { mutableStateOf<SettingsRoute>(SettingsRoute.Main) }
+
+    BackHandler {
+        if (route != SettingsRoute.Main) {
+            route = SettingsRoute.Main
+        } else {
+            onDismiss()
+        }
+    }
+
+    when (route) {
+        SettingsRoute.Main -> SettingsMainList(
+            onNavigate = { route = it },
+            onBack = onDismiss
+        )
+        SettingsRoute.PersonalData -> PersonalDataScreen(onBack = { route = SettingsRoute.Main })
+        SettingsRoute.BackupRestore -> BackupRestoreScreen(onBack = { route = SettingsRoute.Main })
+        SettingsRoute.Privacy -> PrivacyScreen(onBack = { route = SettingsRoute.Main })
+        SettingsRoute.Language -> LanguageScreen(onBack = { route = SettingsRoute.Main })
+        SettingsRoute.About -> AboutScreen(onBack = { route = SettingsRoute.Main })
+        SettingsRoute.Help -> HelpScreen(onBack = { route = SettingsRoute.Main })
+        SettingsRoute.Contact -> ContactScreen(onBack = { route = SettingsRoute.Main })
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
-    val db = remember { AppDatabase.getInstance(context) }
     val settingsRepo = remember { UserSettingsRepository(context) }
     val settings by settingsRepo.settingsFlow.collectAsState(initial = UserSettings())
+
+    var lastBackupText by remember { mutableStateOf("") }
+    val noBackupText = stringResource(R.string.no_backup_yet)
+    val lastBackupPrefix = stringResource(R.string.last_backup_prefix)
+    LaunchedEffect(settings.backupUri) {
+        if (settings.backupUri != null) {
+            withContext(Dispatchers.IO) {
+                val list = BackupManager.listBackups(context, settings.backupUri!!.toUri())
+                if (list.isNotEmpty()) {
+                    val b = list.first()
+                    val dateStr = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").format(Instant.ofEpochMilli(b.lastModified).atZone(ZoneId.systemDefault()))
+                    lastBackupText = "$lastBackupPrefix $dateStr"
+                } else {
+                    lastBackupText = noBackupText
+                }
+            }
+        } else {
+            lastBackupText = noBackupText
+        }
+    }
+
+    val currentLangLabel = when (AppCompatDelegate.getApplicationLocales().toLanguageTags()) {
+        "de" -> "Deutsch"
+        "en" -> "English"
+        else -> stringResource(R.string.system_default)
+    }
+
+    val versionName = remember(context) {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0-beta.1"
+        } catch (e: Exception) {
+            "1.0.0-beta.1"
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // PROFILE SECTION
+            SettingsSectionHeader(text = stringResource(R.string.section_profile))
+            SettingsRow(
+                icon = Icons.Default.Person,
+                title = stringResource(R.string.row_personal_data),
+                subtitle = stringResource(R.string.row_personal_data_sub),
+                onClick = { onNavigate(SettingsRoute.PersonalData) }
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+            // DATA SECTION
+            SettingsSectionHeader(text = stringResource(R.string.section_data))
+            SettingsRow(
+                icon = Icons.Default.Settings,
+                title = stringResource(R.string.row_backup_restore),
+                subtitle = lastBackupText,
+                onClick = { onNavigate(SettingsRoute.BackupRestore) }
+            )
+            SettingsRow(
+                icon = Icons.Default.Lock,
+                title = stringResource(R.string.row_privacy),
+                subtitle = stringResource(R.string.row_privacy_sub),
+                onClick = { onNavigate(SettingsRoute.Privacy) }
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+            // APP SECTION
+            SettingsSectionHeader(text = stringResource(R.string.section_app))
+            SettingsRow(
+                icon = Icons.Default.Settings,
+                title = stringResource(R.string.row_language),
+                subtitle = currentLangLabel,
+                onClick = { onNavigate(SettingsRoute.Language) }
+            )
+            SettingsRow(
+                icon = Icons.Default.Info,
+                title = stringResource(R.string.row_about),
+                subtitle = "Version $versionName",
+                onClick = { onNavigate(SettingsRoute.About) }
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+            // SUPPORT SECTION
+            SettingsSectionHeader(text = stringResource(R.string.section_support))
+            SettingsRow(
+                icon = Icons.Default.Info,
+                title = stringResource(R.string.row_help),
+                subtitle = stringResource(R.string.row_help_sub),
+                onClick = { onNavigate(SettingsRoute.Help) }
+            )
+            SettingsRow(
+                icon = Icons.Default.Email,
+                title = stringResource(R.string.row_contact),
+                subtitle = stringResource(R.string.row_contact_sub),
+                onClick = { onNavigate(SettingsRoute.Contact) }
+            )
+        }
+    }
+}
+
+@Composable
+fun SettingsSectionHeader(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+    )
+}
+
+@Composable
+fun SettingsRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
+    }
+}
+
+// -------------------------------------------------------------------------
+// 7 SUB-SCREENS
+// -------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PersonalDataScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val db = remember { AppDatabase.getInstance(context) }
 
     var userProfile by remember { mutableStateOf<UserProfileEntity?>(null) }
     var nameInput by remember { mutableStateOf("") }
     var dobInput by remember { mutableStateOf("") }
     var taxClassInput by remember { mutableStateOf(1) }
-    var backupStatusMessage by remember { mutableStateOf<String?>(null) }
-    var isBackingUp by remember { mutableStateOf(false) }
-    var availableBackups by remember { mutableStateOf<List<BackupManager.BackupInfo>>(emptyList()) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    LaunchedEffect(settings.backupUri) {
+    LaunchedEffect(Unit) {
         val p = db.userProfileDao().get()
         userProfile = p
         if (p != null) {
@@ -419,15 +642,149 @@ private fun SettingsDialog(onDismiss: () -> Unit) {
             dobInput = p.dateOfBirth
             taxClassInput = p.taxClass
         }
+    }
+
+    val isChanged = userProfile != null && userProfile!!.taxClass != taxClassInput
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.row_personal_data)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = nameInput,
+                onValueChange = { },
+                label = { Text(stringResource(R.string.your_name_employee)) },
+                singleLine = true,
+                enabled = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = dobInput,
+                onValueChange = { },
+                label = { Text(stringResource(R.string.date_of_birth)) },
+                singleLine = true,
+                enabled = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(stringResource(R.string.locked_profile_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+
+            Text(stringResource(R.string.tax_class), style = MaterialTheme.typography.labelLarge)
+            val rows = ROMAN_NUMERALS.chunked(3)
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowItems.forEach { roman ->
+                        val tc = ROMAN_NUMERALS.indexOf(roman) + 1
+                        val isSelected = taxClassInput == tc
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { taxClassInput = tc },
+                            label = { Text(roman, modifier = Modifier.padding(horizontal = 8.dp)) },
+                            modifier = Modifier.defaultMinSize(minWidth = 56.dp).weight(1f)
+                        )
+                    }
+                }
+            }
+            Text(stringResource(R.string.tax_class_helper), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = {
+                        if (userProfile != null) {
+                            CoroutineScope(Dispatchers.IO).launch {
+                                db.userProfileDao().upsert(
+                                    userProfile!!.copy(taxClass = taxClassInput)
+                                )
+                                userProfile = db.userProfileDao().get()
+                                statusMessage = context.getString(R.string.saved)
+                            }
+                        }
+                    },
+                    enabled = isChanged,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+                TextButton(
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.delete_profile), color = MaterialTheme.colorScheme.error)
+                }
+            }
+
+            statusMessage?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.delete_profile)) },
+            text = { Text("Delete profile? All personal profile data will be removed and you can re-enter from the start.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        CoroutineScope(Dispatchers.IO).launch {
+                            db.userProfileDao().delete()
+                            userProfile = null
+                            nameInput = ""
+                            dobInput = ""
+                            taxClassInput = 1
+                            statusMessage = "Profile deleted"
+                        }
+                    }
+                ) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackupRestoreScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val db = remember { AppDatabase.getInstance(context) }
+    val settingsRepo = remember { UserSettingsRepository(context) }
+    val settings by settingsRepo.settingsFlow.collectAsState(initial = UserSettings())
+
+    var backupStatusMessage by remember { mutableStateOf<String?>(null) }
+    var isBackingUp by remember { mutableStateOf(false) }
+    var availableBackups by remember { mutableStateOf<List<BackupManager.BackupInfo>>(emptyList()) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var showRestoreConfirm by remember { mutableStateOf(false) }
+
+    LaunchedEffect(settings.backupUri) {
         if (settings.backupUri != null) {
             withContext(Dispatchers.IO) {
                 availableBackups = BackupManager.listBackups(context, settings.backupUri!!.toUri())
             }
         }
     }
-
-    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
-    var showRestoreConfirm by remember { mutableStateOf(false) }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -440,7 +797,7 @@ private fun SettingsDialog(onDismiss: () -> Unit) {
                 )
                 val targetDir = DocumentFile.fromTreeUri(context, uri)
                 if (targetDir == null || !targetDir.canWrite()) {
-                    Toast.makeText(context, "This folder cannot be used. Please choose or create a subfolder, for example Documents/MeineStunden.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "This folder cannot be used. Please choose or create a subfolder.", Toast.LENGTH_LONG).show()
                 } else {
                     CoroutineScope(Dispatchers.IO).launch {
                         settingsRepo.saveBackupUri(uri.toString())
@@ -463,164 +820,72 @@ private fun SettingsDialog(onDismiss: () -> Unit) {
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Settings & Profile") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("Personal Data (Employee Profile)", style = MaterialTheme.typography.titleSmall)
-                OutlinedTextField(
-                    value = nameInput,
-                    onValueChange = { nameInput = it },
-                    label = { Text("Your Name (Employee)") },
-                    singleLine = true,
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = dobInput,
-                    onValueChange = { dobInput = it },
-                    label = { Text("Date of Birth (YYYY-MM-DD)") },
-                    singleLine = true,
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text("Name and Date of Birth are locked. You can delete the profile to re-enter from the start.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-
-                Text("Tax Class", style = MaterialTheme.typography.labelLarge)
-                val rows = ROMAN_NUMERALS.chunked(3)
-                rows.forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        rowItems.forEach { roman ->
-                            val tc = ROMAN_NUMERALS.indexOf(roman) + 1
-                            val isSelected = taxClassInput == tc
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { taxClassInput = tc },
-                                label = { Text(roman, modifier = Modifier.padding(horizontal = 8.dp)) },
-                                modifier = Modifier.defaultMinSize(minWidth = 56.dp).weight(1f)
-                            )
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.row_backup_restore)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(stringResource(R.string.backup_frequency), style = MaterialTheme.typography.titleSmall)
+            BackupFrequency.entries.forEach { freq ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable {
+                        CoroutineScope(Dispatchers.IO).launch {
+                            settingsRepo.saveBackupFrequency(freq)
+                            BackupWorker.schedule(context, freq)
                         }
                     }
-                }
-                Text("I single, II single parent, III/IV/V married, VI second job", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(
+                ) {
+                    RadioButton(
+                        selected = settings.backupFrequency == freq,
                         onClick = {
-                            val tc = taxClassInput
-                            if (userProfile != null) {
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    db.userProfileDao().upsert(
-                                        userProfile!!.copy(taxClass = tc)
-                                    )
-                                    userProfile = db.userProfileDao().get()
-                                    backupStatusMessage = "Tax class updated."
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Update Tax Class")
-                    }
-                    TextButton(
-                        onClick = {
-                            CoroutineScope(Dispatchers.IO).launch {
-                                db.userProfileDao().delete()
-                                userProfile = null
-                                nameInput = ""
-                                dobInput = ""
-                                taxClassInput = 1
-                                backupStatusMessage = "Profile deleted."
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Delete Profile", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-
-                Text("Backup Frequency", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                BackupFrequency.entries.forEach { freq ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable {
                             CoroutineScope(Dispatchers.IO).launch {
                                 settingsRepo.saveBackupFrequency(freq)
                                 BackupWorker.schedule(context, freq)
                             }
                         }
-                    ) {
-                        RadioButton(
-                            selected = settings.backupFrequency == freq,
-                            onClick = {
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    settingsRepo.saveBackupFrequency(freq)
-                                    BackupWorker.schedule(context, freq)
-                                }
-                            }
-                        )
-                        Text(freq.label)
-                    }
+                    )
+                    Text(freq.label)
                 }
+            }
 
-                Text("Backup Folder", style = MaterialTheme.typography.titleSmall)
-                val folderName = settings.backupUri?.let { uriStr ->
-                    DocumentFile.fromTreeUri(context, uriStr.toUri())?.name ?: uriStr
-                } ?: "No backup folder selected."
-                Text(
-                    text = "Folder selected: $folderName",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-                TextButton(onClick = { folderPickerLauncher.launch(null) }) {
-                    Text("Choose Backup Folder")
-                }
+            Text(stringResource(R.string.backup_folder), style = MaterialTheme.typography.titleSmall)
+            val folderName = settings.backupUri?.let { uriStr ->
+                DocumentFile.fromTreeUri(context, uriStr.toUri())?.name ?: uriStr
+            } ?: stringResource(R.string.no_folder_selected)
+            Text(
+                text = stringResource(R.string.folder_selected, folderName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            TextButton(onClick = { folderPickerLauncher.launch(null) }) {
+                Text(stringResource(R.string.choose_backup_folder))
+            }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(
-                        onClick = {
-                            val uriStr = settings.backupUri
-                            if (uriStr == null) {
-                                backupStatusMessage = "Choose a backup folder first."
-                            } else {
-                                isBackingUp = true
-                                backupStatusMessage = null
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    val profile = db.userProfileDao().get()
-                                    val profileJson = if (profile != null) {
-                                        JSONObject().apply {
-                                            put("user_name", profile.userName)
-                                            put("date_of_birth", profile.dateOfBirth)
-                                            put("tax_class", profile.taxClass)
-                                        }.toString()
-                                    } else null
-                                    val result = BackupManager.performBackup(context, uriStr.toUri(), profileJson)
-                                    isBackingUp = false
-                                    if (result.isSuccess) {
-                                        val file = result.getOrNull()
-                                        backupStatusMessage = "Backup saved: ${file?.name} (${file?.length()?.div(1024)} KB)"
-                                        availableBackups = BackupManager.listBackups(context, uriStr.toUri())
-                                    } else {
-                                        backupStatusMessage = "${result.exceptionOrNull()?.message}"
-                                    }
-                                }
-                            }
-                        },
-                        enabled = !isBackingUp,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(if (isBackingUp) "Backing up..." else "Back up now")
-                    }
-
-                    TextButton(
-                        onClick = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = {
+                        val uriStr = settings.backupUri
+                        if (uriStr == null) {
+                            backupStatusMessage = "Choose a backup folder first."
+                        } else {
+                            isBackingUp = true
+                            backupStatusMessage = null
                             CoroutineScope(Dispatchers.IO).launch {
                                 val profile = db.userProfileDao().get()
                                 val profileJson = if (profile != null) {
@@ -630,72 +895,97 @@ private fun SettingsDialog(onDismiss: () -> Unit) {
                                         put("tax_class", profile.taxClass)
                                     }.toString()
                                 } else null
-                                val result = BackupManager.performBackup(context, context.cacheDir.toUri(), profileJson)
+                                val result = BackupManager.performBackup(context, uriStr.toUri(), profileJson)
+                                isBackingUp = false
                                 if (result.isSuccess) {
                                     val file = result.getOrNull()
-                                    if (file != null) {
-                                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                        val intent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "application/octet-stream"
-                                            putExtra(Intent.EXTRA_STREAM, uri)
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
-                                        context.startActivity(Intent.createChooser(intent, "Share Backup"))
-                                    }
+                                    backupStatusMessage = "Backup saved: ${file?.name} (${file?.length()?.div(1024)} KB)"
+                                    availableBackups = BackupManager.listBackups(context, uriStr.toUri())
+                                } else {
+                                    backupStatusMessage = "${result.exceptionOrNull()?.message}"
                                 }
                             }
-                        },
-                        modifier = Modifier.weight(1f)
+                        }
+                    },
+                    enabled = !isBackingUp,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (isBackingUp) stringResource(R.string.backing_up) else stringResource(R.string.back_up_now))
+                }
+
+                TextButton(
+                    onClick = {
+                        CoroutineScope(Dispatchers.IO).launch {
+                            val profile = db.userProfileDao().get()
+                            val profileJson = if (profile != null) {
+                                JSONObject().apply {
+                                    put("user_name", profile.userName)
+                                    put("date_of_birth", profile.dateOfBirth)
+                                    put("tax_class", profile.taxClass)
+                                }.toString()
+                            } else null
+                            val result = BackupManager.performBackup(context, context.cacheDir.toUri(), profileJson)
+                            if (result.isSuccess) {
+                                val file = result.getOrNull()
+                                if (file != null) {
+                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/octet-stream"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Share Backup"))
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.share_backup))
+                }
+            }
+
+            backupStatusMessage?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall, color = if (msg.startsWith("Backup saved")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+            }
+
+            Text(stringResource(R.string.available_backups), style = MaterialTheme.typography.titleSmall)
+            if (availableBackups.isEmpty()) {
+                Text(stringResource(R.string.no_backups_found), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            } else {
+                availableBackups.take(5).forEach { b ->
+                    val dateStr = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").format(Instant.ofEpochMilli(b.lastModified).atZone(ZoneId.systemDefault()))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Share backup...")
-                    }
-                }
-
-                backupStatusMessage?.let { msg ->
-                    Text(msg, style = MaterialTheme.typography.bodySmall, color = if (msg.startsWith("Backup saved")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                }
-
-                Text("Available Backups", style = MaterialTheme.typography.titleSmall)
-                if (availableBackups.isEmpty()) {
-                    Text("No backups found in folder.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                } else {
-                    availableBackups.take(5).forEach { b ->
-                        val dateStr = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").format(Instant.ofEpochMilli(b.lastModified).atZone(ZoneId.systemDefault()))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(b.name, style = MaterialTheme.typography.bodySmall)
-                                Text("$dateStr (${b.sizeBytes / 1024} KB)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                            }
-                            TextButton(onClick = {
-                                pendingRestoreUri = b.uri
-                                showRestoreConfirm = true
-                            }) {
-                                Text("Restore")
-                            }
+                        Column {
+                            Text(b.name, style = MaterialTheme.typography.bodySmall)
+                            Text("$dateStr (${b.sizeBytes / 1024} KB)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        }
+                        TextButton(onClick = {
+                            pendingRestoreUri = b.uri
+                            showRestoreConfirm = true
+                        }) {
+                            Text(stringResource(R.string.restore))
                         }
                     }
                 }
-
-                Text("Restore Data", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                TextButton(onClick = { restoreFileLauncher.launch(arrayOf("*/*")) }) {
-                    Text("Restore from file...")
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+
+            Text(stringResource(R.string.restore_data), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+            TextButton(onClick = { restoreFileLauncher.launch(arrayOf("*/*")) }) {
+                Text(stringResource(R.string.restore_from_file))
+            }
         }
-    )
+    }
 
     if (showRestoreConfirm && pendingRestoreUri != null) {
         AlertDialog(
             onDismissRequest = { showRestoreConfirm = false },
-            title = { Text("Restore from backup?") },
-            text = { Text("Restore from backup? Current data will be replaced by the backup. Proceed?") },
+            title = { Text(stringResource(R.string.restore_confirm_title)) },
+            text = { Text(stringResource(R.string.restore_confirm_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -718,12 +1008,200 @@ private fun SettingsDialog(onDismiss: () -> Unit) {
                             }
                         }
                     }
-                ) { Text("Restore", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.restore), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showRestoreConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showRestoreConfirm = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PrivacyScreen(onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.row_privacy)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.app_lock_coming_soon), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+                Switch(checked = false, onCheckedChange = {}, enabled = false)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LanguageScreen(onBack: () -> Unit) {
+    val currentTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    var selectedTag by remember { mutableStateOf(if (currentTag.isEmpty()) "" else currentTag) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.row_language)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val options = listOf(
+                "" to stringResource(R.string.system_default),
+                "de" to "Deutsch",
+                "en" to "English"
+            )
+            options.forEach { (tag, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            selectedTag = tag
+                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                        }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    RadioButton(
+                        selected = selectedTag == tag,
+                        onClick = {
+                            selectedTag = tag
+                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                        }
+                    )
+                    Text(label, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val packageInfo = remember(context) {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        } catch (e: Exception) {
+            null
+        }
+    }
+    val versionName = packageInfo?.versionName ?: "1.0.0-beta.1"
+    val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+        packageInfo?.longVersionCode?.toInt() ?: 1
+    } else {
+        @Suppress("DEPRECATION")
+        packageInfo?.versionCode ?: 1
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.row_about)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+            Text("Version $versionName ($versionCode)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+            Text(stringResource(R.string.made_with_ai), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HelpScreen(onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.row_help)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Text(stringResource(R.string.help_placeholder), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ContactScreen(onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.row_contact)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Text(stringResource(R.string.contact_placeholder), style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 
@@ -758,7 +1236,7 @@ private fun EditJobDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit employer") },
+        title = { Text(stringResource(R.string.edit_employer)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -767,11 +1245,11 @@ private fun EditJobDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Employer name") },
+                    label = { Text(stringResource(R.string.employer_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Type", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.type), style = MaterialTheme.typography.labelLarge)
                 JOB_TYPES.forEach { (key, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = type == key, onClick = { type = key })
@@ -779,22 +1257,22 @@ private fun EditJobDialog(
                     }
                 }
                 if (typeChanged) {
-                    Text("Changing the type changes how the estimate is calculated.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.type_change_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
 
                 if (type == "MINI_JOB") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("I opted out of pension insurance", modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.opt_out_pension), modifier = Modifier.weight(1f))
                         Switch(checked = miniJobOptOut, onCheckedChange = { miniJobOptOut = it })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("My employer pays the flat tax", modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.employer_pays_flat_tax), modifier = Modifier.weight(1f))
                         Switch(checked = miniJobFlatTax, onCheckedChange = { miniJobFlatTax = it })
                     }
                 }
                 if (type == "STUDENT") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Within the 20-hours-per-week limit (lecture period)", modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.student_20h_limit), modifier = Modifier.weight(1f))
                         Switch(checked = student20h, onCheckedChange = { student20h = it })
                     }
                 }
@@ -802,18 +1280,18 @@ private fun EditJobDialog(
                 OutlinedTextField(
                     value = state,
                     onValueChange = { state = it },
-                    label = { Text("Federal state") },
+                    label = { Text(stringResource(R.string.federal_state)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Main job", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.main_job), modifier = Modifier.weight(1f))
                     Switch(checked = isMain, onCheckedChange = { isMain = it })
                 }
                 OutlinedTextField(
                     value = contractHours,
                     onValueChange = { contractHours = it },
-                    label = { Text("Weekly contract hours (optional)") },
+                    label = { Text(stringResource(R.string.weekly_contract_hours)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
@@ -821,7 +1299,7 @@ private fun EditJobDialog(
                 OutlinedTextField(
                     value = daysPerWeek,
                     onValueChange = { daysPerWeek = it },
-                    label = { Text("Working days per week") },
+                    label = { Text(stringResource(R.string.working_days_per_week)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -829,13 +1307,13 @@ private fun EditJobDialog(
                 OutlinedTextField(
                     value = openingBalance,
                     onValueChange = { openingBalance = it },
-                    label = { Text("Opening balance of unpaid hours (minutes)") },
+                    label = { Text(stringResource(R.string.opening_balance_minutes)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Wage History", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(R.string.wage_history), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
                 wages.forEach { w ->
                     val dateStr = LocalDate.ofEpochDay(w.validFrom).toString()
                     val euroStr = PayCalculator.formatEuro(w.hourlyWageCents)
@@ -852,7 +1330,7 @@ private fun EditJobDialog(
                                     wages = viewModel.getWagesForJob(job.id)
                                 }
                             }) {
-                                Text("Remove", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -866,13 +1344,13 @@ private fun EditJobDialog(
                     OutlinedTextField(
                         value = newWageDate,
                         onValueChange = { newWageDate = it },
-                        label = { Text("Valid from (YYYY-MM-DD)") },
+                        label = { Text(stringResource(R.string.valid_from_date)) },
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = newWageAmount,
                         onValueChange = { newWageAmount = it },
-                        label = { Text("Wage (€)") },
+                        label = { Text(stringResource(R.string.wage_eur)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
@@ -890,7 +1368,7 @@ private fun EditJobDialog(
                         }
                     }
                 ) {
-                    Text("Add Wage Entry")
+                    Text(stringResource(R.string.add_wage_entry))
                 }
             }
         },
@@ -916,9 +1394,9 @@ private fun EditJobDialog(
                     )
                     onDismiss()
                 }
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
@@ -938,7 +1416,7 @@ private fun AddJobDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add employer") },
+        title = { Text(stringResource(R.string.add_employer)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -947,11 +1425,11 @@ private fun AddJobDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Employer name") },
+                    label = { Text(stringResource(R.string.employer_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Type", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.type), style = MaterialTheme.typography.labelLarge)
                 JOB_TYPES.forEach { (key, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = type == key, onClick = { type = key })
@@ -961,7 +1439,7 @@ private fun AddJobDialog(
                 OutlinedTextField(
                     value = wage,
                     onValueChange = { wage = it },
-                    label = { Text("Hourly wage in euros (default 13,90)") },
+                    label = { Text(stringResource(R.string.hourly_wage_prompt)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
@@ -969,12 +1447,12 @@ private fun AddJobDialog(
                 OutlinedTextField(
                     value = state,
                     onValueChange = { state = it },
-                    label = { Text("Federal state") },
+                    label = { Text(stringResource(R.string.federal_state)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Main job", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.main_job), modifier = Modifier.weight(1f))
                     Switch(checked = isMain, onCheckedChange = { isMain = it })
                 }
             }
@@ -983,8 +1461,8 @@ private fun AddJobDialog(
             TextButton(
                 enabled = valid,
                 onClick = { onSave(name, type, cents, state, isMain) }
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }

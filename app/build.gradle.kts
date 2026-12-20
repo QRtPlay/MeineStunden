@@ -69,6 +69,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.compose.material:material-icons-core")
     // Room via KSP
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

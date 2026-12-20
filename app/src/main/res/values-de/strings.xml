@@ -90,7 +90,30 @@
     <string name="save_continue">Speichern &amp; Fortfahren</string>
 
     <!-- Settings & Profile -->
-    <string name="settings_profile">Einstellungen &amp; Profil</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="section_profile">Profil</string>
+    <string name="section_data">Daten</string>
+    <string name="section_app">App</string>
+    <string name="section_support">Support</string>
+
+    <string name="row_personal_data">Persönliche Daten</string>
+    <string name="row_personal_data_sub">Name, Geburtsdatum, Steuerklasse, Versicherung</string>
+    <string name="row_backup_restore">Datensicherung und Wiederherstellung</string>
+    <string name="row_privacy">Datenschutz und Sicherheit</string>
+    <string name="row_privacy_sub">Ihre Daten verbleiben auf diesem Gerät</string>
+    <string name="row_language">Sprache</string>
+    <string name="row_about">Über die App</string>
+    <string name="row_help">Hilfe</string>
+    <string name="row_help_sub">Fragen und Tipps</string>
+    <string name="row_contact">Kontakt und Feedback</string>
+    <string name="row_contact_sub">Ein Problem melden oder Nachricht senden</string>
+
+    <string name="saved">Gespeichert</string>
+    <string name="app_lock_coming_soon">App-Sperre (demnächst verfügbar)</string>
+    <string name="help_placeholder">Hilfeartikel sind demnächst verfügbar.</string>
+    <string name="contact_placeholder">Kontaktmöglichkeiten sind demnächst verfügbar.</string>
+    <string name="privacy_text">Alle Daten verbleiben auf diesem Gerät, keine Konten, keine Werbung, kein Tracking, Backups sind selbst gespeicherte Dateien.</string>
+
     <string name="personal_data_profile">Persönliche Daten (Profil)</string>
     <string name="locked_profile_note">Name und Geburtsdatum sind gesperrt. Sie können das Profil löschen, um von vorne zu beginnen.</string>
     <string name="update_tax_class">Steuerklasse aktualisieren</string>
@@ -111,6 +134,9 @@
     <string name="restore_confirm_title">Aus Sicherung wiederherstellen?</string>
     <string name="restore_confirm_message">Aus Sicherung wiederherstellen? Aktuelle Daten werden durch die Sicherung ersetzt. Fortfahren?</string>
     <string name="select_date">Datum auswählen</string>
+    <string name="last_backup_prefix">Letztes Backup: %1$s</string>
+    <string name="no_backup_yet">Noch kein Backup</string>
+    <string name="system_default">Systemstandard</string>
 
     <!-- PDF & Warnings -->
     <string name="simple_summary">Einfache Übersicht</string>

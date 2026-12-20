@@ -90,7 +90,30 @@
     <string name="save_continue">Save &amp; Continue</string>
 
     <!-- Settings & Profile -->
-    <string name="settings_profile">Settings &amp; Profile</string>
+    <string name="settings_title">Settings</string>
+    <string name="section_profile">Profile</string>
+    <string name="section_data">Data</string>
+    <string name="section_app">App</string>
+    <string name="section_support">Support</string>
+
+    <string name="row_personal_data">Personal data</string>
+    <string name="row_personal_data_sub">Name, date of birth, tax class, insurance</string>
+    <string name="row_backup_restore">Backup and restore</string>
+    <string name="row_privacy">Privacy and security</string>
+    <string name="row_privacy_sub">Your data stays on this device</string>
+    <string name="row_language">Language</string>
+    <string name="row_about">About</string>
+    <string name="row_help">Help</string>
+    <string name="row_help_sub">Questions and tips</string>
+    <string name="row_contact">Contact and feedback</string>
+    <string name="row_contact_sub">Report a problem or send a message</string>
+
+    <string name="saved">Saved</string>
+    <string name="app_lock_coming_soon">App lock (coming soon)</string>
+    <string name="help_placeholder">Help articles are coming soon.</string>
+    <string name="contact_placeholder">Contact options are coming soon.</string>
+    <string name="privacy_text">All data stays on this device, no accounts, no ads, no tracking, backups are files you save yourself.</string>
+
     <string name="personal_data_profile">Personal Data (Employee Profile)</string>
     <string name="locked_profile_note">Name and Date of Birth are locked. You can delete the profile to re-enter from the start.</string>
     <string name="update_tax_class">Update Tax Class</string>
@@ -111,6 +134,9 @@
     <string name="restore_confirm_title">Restore from backup?</string>
     <string name="restore_confirm_message">Restore from backup? Current data will be replaced by the backup. Proceed?</string>
     <string name="select_date">Select Date</string>
+    <string name="last_backup_prefix">Last backup: %1$s</string>
+    <string name="no_backup_yet">No backup yet</string>
+    <string name="system_default">System default</string>
 
     <!-- PDF & Warnings -->
     <string name="simple_summary">Simple Summary</string>
