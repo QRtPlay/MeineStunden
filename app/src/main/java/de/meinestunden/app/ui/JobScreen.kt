@@ -126,6 +126,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
     }
 
     var selectedDateForEntry by remember { mutableStateOf<LocalDate?>(null) }
+    var entryToEditState by remember { mutableStateOf<DayEntryEntity?>(null) }
     var selectedDateForDetail by remember { mutableStateOf<LocalDate?>(null) }
     var showPayslipDialog by remember { mutableStateOf(false) }
     var showPdfDialog by remember { mutableStateOf(false) }
@@ -277,6 +278,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                 onDateClick = { date ->
                     val dayEntries = entryMap[date] ?: emptyList()
                     if (dayEntries.isEmpty()) {
+                        entryToEditState = null
                         selectedDateForEntry = date
                     } else {
                         selectedDateForDetail = date
@@ -289,11 +291,19 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
     if (selectedDateForEntry != null) {
         AddEntryDialog(
             defaultDate = selectedDateForEntry!!,
-            onDismiss = { selectedDateForEntry = null },
+            onDismiss = {
+                selectedDateForEntry = null
+                entryToEditState = null
+            },
             onSave = { date, start, end, breakMins, type, credited, planned, note ->
+                entryToEditState?.let { old ->
+                    viewModel.deleteDayEntry(old)
+                }
                 viewModel.addDayEntry(date, start, end, breakMins, type, credited, planned, note)
                 selectedDateForEntry = null
-            }
+                entryToEditState = null
+            },
+            entryToEdit = entryToEditState
         )
     }
 
@@ -304,7 +314,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
             entries = dayEntries,
             onDismiss = { selectedDateForDetail = null },
             onEdit = { entry ->
-                viewModel.deleteDayEntry(entry)
+                entryToEditState = entry
                 selectedDateForEntry = date
                 selectedDateForDetail = null
             },
@@ -312,6 +322,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                 viewModel.deleteDayEntry(entry)
             },
             onAddAnother = {
+                entryToEditState = null
                 selectedDateForDetail = null
                 selectedDateForEntry = date
             }
@@ -537,20 +548,28 @@ fun MonthCalendarView(
 fun AddEntryDialog(
     defaultDate: LocalDate,
     onDismiss: () -> Unit,
-    onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String) -> Unit
+    onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String) -> Unit,
+    entryToEdit: DayEntryEntity? = null
 ) {
     var date by remember { mutableStateOf(defaultDate) }
-    var startStr by remember { mutableStateOf("09:00") }
-    var endStr by remember { mutableStateOf("17:00") }
-    var breakStr by remember { mutableStateOf("30") }
-    var dayType by remember { mutableStateOf("WORK") }
-    var creditedStr by remember { mutableStateOf("8:00") }
-    var planned by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
+    var startMin by remember { mutableStateOf(entryToEdit?.startMinute ?: 540) } // 09:00 default
+    var endMin by remember { mutableStateOf(entryToEdit?.endMinute ?: 1020) }  // 17:00 default
+    var breakMins by remember { mutableStateOf(entryToEdit?.breakMinutes ?: 0) }
+    var dayType by remember { mutableStateOf(entryToEdit?.dayType ?: "WORK") }
+    var creditedStr by remember { mutableStateOf(entryToEdit?.creditedMinutes?.let { HoursCalculator.formatHm(it) } ?: "8:00") }
+    var planned by remember { mutableStateOf(entryToEdit?.planned ?: false) }
+    var note by remember { mutableStateOf(entryToEdit?.note ?: "") }
+
+    var showStartWheel by remember { mutableStateOf(false) }
+    var showEndWheel by remember { mutableStateOf(false) }
+    var showBreakWheel by remember { mutableStateOf(false) }
+
+    val startLabel = stringResource(R.string.start_time_label)
+    val endLabel = stringResource(R.string.end_time_label)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add hours for " + date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))) },
+        title = { Text(stringResource(R.string.add_hours_for, date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -562,28 +581,67 @@ fun AddEntryDialog(
                     FilterChip(selected = dayType == "SICK", onClick = { dayType = "SICK" }, label = { Text("Sick") })
                 }
                 if (dayType == "WORK") {
-                    OutlinedTextField(
-                        value = startStr,
-                        onValueChange = { startStr = it },
-                        label = { Text("Start time (HH:MM)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = endStr,
-                        onValueChange = { endStr = it },
-                        label = { Text("End time (HH:MM)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = breakStr,
-                        onValueChange = { breakStr = it },
-                        label = { Text("Break in minutes") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showStartWheel = true }
+                    ) {
+                        OutlinedTextField(
+                            value = HoursCalculator.formatHm(startMin),
+                            onValueChange = {},
+                            label = { Text(stringResource(R.string.start_time_label)) },
+                            readOnly = true,
+                            enabled = false,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showEndWheel = true }
+                    ) {
+                        OutlinedTextField(
+                            value = HoursCalculator.formatHm(endMin),
+                            onValueChange = {},
+                            label = { Text(stringResource(R.string.end_time_label)) },
+                            readOnly = true,
+                            enabled = false,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showBreakWheel = true }
+                    ) {
+                        OutlinedTextField(
+                            value = stringResource(R.string.break_minute_unit, breakMins),
+                            onValueChange = {},
+                            label = { Text(stringResource(R.string.break_minutes)) },
+                            readOnly = true,
+                            enabled = false,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    val workedMins = HoursCalculator.workedMinutes(startMin, endMin, breakMins)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            stringResource(R.string.worked_hours_live, "${HoursCalculator.formatHm(workedMins)} h"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (endMin < startMin) {
+                            Text(
+                                stringResource(R.string.ends_next_day),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
                 } else {
                     OutlinedTextField(
                         value = creditedStr,
@@ -596,12 +654,12 @@ fun AddEntryDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Note (optional)") },
+                    label = { Text(stringResource(R.string.note_optional)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Planned shift", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.planned_shift), modifier = Modifier.weight(1f))
                     Switch(checked = planned, onCheckedChange = { planned = it })
                 }
             }
@@ -609,16 +667,51 @@ fun AddEntryDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val startMin = parseTimeMinutes(startStr)
-                    val endMin = parseTimeMinutes(endStr)
-                    val breakMins = breakStr.toIntOrNull() ?: 0
-                    val creditedMins = parseTimeMinutes(creditedStr)
-                    onSave(date, startMin, endMin, breakMins, dayType, creditedMins, planned, note)
+                    val startMinVal = if (dayType == "WORK") startMin else null
+                    val endMinVal = if (dayType == "WORK") endMin else null
+                    val breakMinsVal = if (dayType == "WORK") breakMins else 0
+                    val creditedMins = if (dayType != "WORK") parseTimeMinutes(creditedStr) else null
+                    onSave(date, startMinVal, endMinVal, breakMinsVal, dayType, creditedMins, planned, note)
                 }
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
+
+    if (showStartWheel) {
+        TimeWheelDialog(
+            initialMinutes = startMin,
+            title = startLabel,
+            onConfirm = {
+                startMin = it
+                showStartWheel = false
+            },
+            onDismiss = { showStartWheel = false }
+        )
+    }
+
+    if (showEndWheel) {
+        TimeWheelDialog(
+            initialMinutes = endMin,
+            title = endLabel,
+            onConfirm = {
+                endMin = it
+                showEndWheel = false
+            },
+            onDismiss = { showEndWheel = false }
+        )
+    }
+
+    if (showBreakWheel) {
+        BreakWheelDialog(
+            initialBreakMinutes = breakMins,
+            onConfirm = {
+                breakMins = it
+                showBreakWheel = false
+            },
+            onDismiss = { showBreakWheel = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

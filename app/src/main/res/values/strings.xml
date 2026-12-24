@@ -15,6 +15,7 @@
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="close">Close</string>
+    <string name="ok">OK</string>
     <string name="delete_employer_confirm">Delete %1$s? All hours, payslip data and wages for this employer will be permanently deleted.</string>
 
     <!-- Job Dialog -->
@@ -76,13 +77,14 @@
     <string name="date_col">Date</string>
     <string name="day_col">Day</string>
     <string name="start_col">Start</string>
-    <string name="break_col">Break</string>
     <string name="end_col">End</string>
     <string name="hours_col">Hours</string>
     <string name="paid_hours_label">Paid hours: %1$s</string>
     <string name="opening_balance">Opening balance</string>
     <string name="carry_in_from">Carry-in from %1$s</string>
     <string name="carry_out_to">Carry-out to %1$s</string>
+    <string name="simple_summary">Simple Summary</string>
+    <string name="advanced_summary">Advanced Summary</string>
 
     <!-- Estimated Payslip PDF Strings -->
     <string name="estimated_payslip_title">Estimated payslip</string>
@@ -117,13 +119,18 @@
     <string name="add_another_shift">Add another shift</string>
     <string name="delete_hours_confirm">Delete the hours for %1$s?</string>
     <string name="no_shifts_recorded">No shifts recorded for this day.</string>
+    <string name="break_minute_unit">%1$d min</string>
+    <string name="worked_hours_live">Worked: %1$s</string>
+    <string name="ends_next_day">Ends the next day</string>
+    <string name="start_time_label">Start time</string>
+    <string name="end_time_label">End time</string>
 
     <!-- Payslip Dialog -->
-    <string name="enter_payslip_data">Enter Payslip Data</string>
-    <string name="paid_hours_decimal">Paid hours (e.g. 35:30 or 35,5)</string>
-    <string name="gross_calculated">Gross (calculated from paid hours)</string>
+    <string name="enter_payslip_data">Abrechnungsdaten eingeben</string>
+    <string name="paid_hours_decimal">Bezahlte Stunden (z.B. 35:30 oder 35,5)</string>
+    <string name="gross_calculated">Brutto (berechnet aus bezahlten Stunden)</string>
     <string name="reset_to_calculated">Reset to calculated</string>
-    <string name="empty_lines_estimate">Empty lines use the estimate.</string>
+    <string name="empty_lines_estimate">Leere Zeilen verwenden die Schätzung.</string>
     <string name="deductions_exceed_gross">Warning: Total deductions exceed gross income.</string>
     <string name="estimate_hint">Estimate %1$s</string>
     <string name="hours_available_msg">Hours available this month: %1$s (worked + carry-in)</string>
@@ -173,7 +180,7 @@
 
     <string name="personal_data_profile">Personal Data (Employee Profile)</string>
     <string name="locked_profile_note">Name and Date of Birth are locked. You can delete the profile to re-enter from the start.</string>
-    <string name="update_tax_class">Steuerklasse aktualisieren</string>
+    <string name="update_tax_class">Update Tax Class</string>
     <string name="delete_profile">Delete Profile</string>
     <string name="backup_frequency">Backup Frequency</string>
     <string name="backup_folder">Backup Folder</string>
@@ -197,16 +204,14 @@
     <string name="system_default">System default</string>
 
     <!-- PDF & Warnings -->
-    <string name="simple_summary">Simple Summary</string>
-    <string name="advanced_summary">Advanced Summary</string>
     <string name="employee">Employee</string>
     <string name="employer">Employer</string>
     <string name="month">Month</string>
     <string name="date">Date</string>
     <string name="day">Day</string>
     <string name="start">Start</string>
+    <string name="break_col">Break</string>
     <string name="end">End</string>
     <string name="hourly_wage">Hourly Wage</string>
-    <string name="estimate_not_official">Estimate, not an official payslip</string>
     <string name="made_with_ai">Mit KI unter menschlicher Aufsicht erstellt. Nur Schätzungen, keine offizielle Lohnabrechnung.</string>
 </resources>

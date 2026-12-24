@@ -15,6 +15,7 @@
     <string name="cancel">Abbrechen</string>
     <string name="save">Speichern</string>
     <string name="close">Schließen</string>
+    <string name="ok">OK</string>
     <string name="delete_employer_confirm">%1$s löschen? Alle Stunden, Abrechnungsdaten und Löhne für diesen Arbeitgeber werden unwiderruflich gelöscht.</string>
 
     <!-- Job Dialog -->
@@ -83,6 +84,8 @@
     <string name="opening_balance">Eröffnungsbilanz</string>
     <string name="carry_in_from">Übertrag aus %1$s</string>
     <string name="carry_out_to">Übertrag nach %1$s</string>
+    <string name="simple_summary">Einfache Übersicht</string>
+    <string name="advanced_summary">Ausführliche Übersicht</string>
 
     <!-- Estimated Payslip PDF Strings -->
     <string name="estimated_payslip_title">Voraussichtliche Gehaltsabrechnung</string>
@@ -117,6 +120,11 @@
     <string name="add_another_shift">Weitere Schicht hinzufügen</string>
     <string name="delete_hours_confirm">Stunden für %1$s löschen?</string>
     <string name="no_shifts_recorded">Keine Schichten für diesen Tag erfasst.</string>
+    <string name="break_minute_unit">%1$d Min.</string>
+    <string name="worked_hours_live">Gearbeitet: %1$s</string>
+    <string name="ends_next_day">Endet am nächsten Tag</string>
+    <string name="start_time_label">Beginn</string>
+    <string name="end_time_label">Ende</string>
 
     <!-- Payslip Dialog -->
     <string name="enter_payslip_data">Abrechnungsdaten eingeben</string>
@@ -197,8 +205,6 @@
     <string name="system_default">Systemstandard</string>
 
     <!-- PDF & Warnings -->
-    <string name="simple_summary">Einfache Übersicht</string>
-    <string name="advanced_summary">Advanced Summary</string>
     <string name="employee">Arbeitnehmer</string>
     <string name="employer">Arbeitgeber</string>
     <string name="month">Monat</string>
@@ -207,6 +213,5 @@
     <string name="start">Beginn</string>
     <string name="end">Ende</string>
     <string name="hourly_wage">Stundenlohn</string>
-    <string name="estimate_not_official">Estimate, not an official payslip</string>
     <string name="made_with_ai">Mit KI unter menschlicher Aufsicht erstellt. Nur Schätzungen, keine offizielle Lohnabrechnung.</string>
 </resources>
