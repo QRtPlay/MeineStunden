@@ -8,16 +8,13 @@ import androidx.lifecycle.viewModelScope
 import de.meinestunden.app.data.AppDatabase
 import de.meinestunden.app.data.DayEntryEntity
 import de.meinestunden.app.data.JobEntity
+import de.meinestunden.app.data.MonthFiguresRepository
 import de.meinestunden.app.data.MonthPayslipEntity
-import de.meinestunden.app.data.UserSettings
 import de.meinestunden.app.data.WageEntity
-import de.meinestunden.app.logic.HoursCalculator
 import de.meinestunden.app.logic.MonthFigures
-import de.meinestunden.app.logic.MonthFiguresCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -45,80 +42,12 @@ class JobViewModel(application: Application, val jobId: Long) : AndroidViewModel
         db.dayEntryDao().getForJobAndRange(jobId, startEpoch, endEpoch)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val allEntries: StateFlow<List<DayEntryEntity>> = flowOf(jobId).flatMapLatest { id ->
-        db.dayEntryDao().getForJobAndRange(id, 0L, Long.MAX_VALUE)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
     val monthPayslip: StateFlow<MonthPayslipEntity?> = _yearMonth.flatMapLatest { ym ->
         db.monthPayslipDao().getAsFlow(jobId, ym.year, ym.monthValue)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val monthFigures: StateFlow<MonthFigures?> = combine(
-        job,
-        allEntries,
-        wages,
-        monthPayslip,
-        _yearMonth
-    ) { j, allEnts, w, slip, ym ->
-        if (j == null) return@combine null
-
-        val minEpochDay = allEnts.minOfOrNull { it.date } ?: ym.atDay(1).toEpochDay()
-        val minDate = LocalDate.ofEpochDay(minEpochDay)
-        var currentYm = YearMonth.of(minDate.year, minDate.month)
-        if (currentYm.isAfter(ym)) currentYm = ym
-
-        val targetYm = ym
-        val monthsList = mutableListOf<YearMonth>()
-        var tempYm = currentYm
-        while (!tempYm.isAfter(targetYm)) {
-            monthsList.add(tempYm)
-            tempYm = tempYm.plusMonths(1)
-        }
-
-        val entriesByYm = allEnts.groupBy { e ->
-            val d = LocalDate.ofEpochDay(e.date)
-            YearMonth.of(d.year, d.month)
-        }
-
-        val allSlips = kotlinx.coroutines.runBlocking { db.monthPayslipDao().getAllForJob(jobId) }
-        val slipsMap = allSlips.associateBy { Pair(it.year, it.month) }
-
-        var carry = j.openingBalanceMinutes
-        var currentCarryIn = 0
-        for (m in monthsList) {
-            val monthEnts = entriesByYm[m] ?: emptyList()
-            val mMinutes = HoursCalculator.totalMinutes(monthEnts)
-            val total = mMinutes + carry
-            if (m == targetYm) {
-                currentCarryIn = carry
-            }
-            val slipRow = slipsMap[Pair(m.year, m.monthValue)]
-            val paid = slipRow?.paidMinutes ?: total
-            val unpaid = if (slipRow?.paidMinutes != null) total - paid else 0
-            carry = unpaid
-        }
-
-        val profile = kotlinx.coroutines.runBlocking { db.userProfileDao().get() }
-        val userSettings = if (profile != null) {
-            UserSettings(
-                taxClass = profile.taxClass,
-                federalState = j.federalState,
-                profileCompleted = true
-            )
-        } else {
-            UserSettings(federalState = j.federalState)
-        }
-
-        val monthEntsTarget = entriesByYm[targetYm] ?: emptyList()
-        MonthFiguresCalculator.computeMonthFigures(
-            entries = monthEntsTarget,
-            wages = w,
-            payslip = slip,
-            carriedInMinutes = currentCarryIn,
-            year = targetYm.year,
-            userSettings = userSettings,
-            job = j
-        )
+    val monthFigures: StateFlow<MonthFigures?> = _yearMonth.flatMapLatest { ym ->
+        MonthFiguresRepository.observe(getApplication(), jobId, ym.year, ym.monthValue)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setYearMonth(ym: YearMonth) {

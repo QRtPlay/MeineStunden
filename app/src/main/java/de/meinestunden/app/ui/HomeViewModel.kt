@@ -5,15 +5,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.meinestunden.app.data.AppDatabase
 import de.meinestunden.app.data.JobEntity
+import de.meinestunden.app.data.MonthFiguresRepository
 import de.meinestunden.app.data.WageEntity
 import de.meinestunden.app.logic.MonthFigures
-import de.meinestunden.app.logic.MonthFiguresCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -40,22 +41,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             flowOf(emptyList())
         } else {
             val currentYm = YearMonth.now()
-            combine(
-                jobs.map { job ->
-                    combine(
-                        db.dayEntryDao().getForJobAndRange(job.id, 0L, Long.MAX_VALUE),
-                        flowOf(kotlinx.coroutines.runBlocking { db.wageDao().getForJob(job.id) }),
-                        db.monthPayslipDao().getAsFlow(job.id, currentYm.year, currentYm.monthValue)
-                    ) { allEnts, w, slip ->
-                        val monthEnts = allEnts.filter { e ->
-                            val d = LocalDate.ofEpochDay(e.date)
-                            YearMonth.of(d.year, d.month) == currentYm
-                        }
-                        val figures = MonthFiguresCalculator.computeMonthFigures(monthEnts, w, slip, 0, currentYm.year, de.meinestunden.app.data.UserSettings(), job)
-                        JobHomeUi(job, figures)
-                    }
-                }
-            ) { results ->
+            val flows = jobs.map { job ->
+                MonthFiguresRepository.observe(application, job.id, currentYm.year, currentYm.monthValue)
+                    .map { figures -> JobHomeUi(job, figures) }
+            }
+            combine(flows) { results ->
                 results.toList()
             }
         }

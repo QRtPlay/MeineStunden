@@ -15,6 +15,7 @@ interface JobDao {
     @Delete suspend fun delete(job: JobEntity)
     @Query("SELECT * FROM jobs ORDER BY name") fun getAll(): Flow<List<JobEntity>>
     @Query("SELECT * FROM jobs WHERE id = :id") suspend fun getById(id: Long): JobEntity?
+    @Query("SELECT * FROM jobs WHERE id = :id") fun getByIdFlow(id: Long): Flow<JobEntity?>
 }
 
 @Dao
@@ -32,6 +33,8 @@ interface WageDao {
     @Delete suspend fun delete(wage: WageEntity)
     @Query("SELECT * FROM wage_history WHERE job_id = :jobId ORDER BY valid_from")
     suspend fun getForJob(jobId: Long): List<WageEntity>
+    @Query("SELECT * FROM wage_history WHERE job_id = :jobId ORDER BY valid_from")
+    fun getForJobFlow(jobId: Long): Flow<List<WageEntity>>
 }
 
 @Dao
@@ -64,5 +67,7 @@ interface MonthPayslipDao {
     suspend fun get(jobId: Long, year: Int, month: Int): MonthPayslipEntity?
     @Query("SELECT * FROM month_payslip WHERE job_id = :jobId")
     suspend fun getAllForJob(jobId: Long): List<MonthPayslipEntity>
+    @Query("SELECT * FROM month_payslip WHERE job_id = :jobId")
+    fun getAllForJobFlow(jobId: Long): Flow<List<MonthPayslipEntity>>
     @Delete suspend fun delete(row: MonthPayslipEntity)
 }
