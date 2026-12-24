@@ -59,6 +59,31 @@
     <string name="worked_label">Worked</string>
     <string name="planned_label">Planned</string>
 
+    <!-- PDF Export Strings -->
+    <string name="export_pdf_title">Export PDF</string>
+    <string name="export_pdf_choose">Choose the type of PDF:</string>
+    <string name="estimated_payslip">Estimated payslip</string>
+    <string name="payslip_button">Payslip</string>
+    <string name="timesheet_button">Timesheet</string>
+    <string name="timesheet_title">Timesheet</string>
+    <string name="simple_summary_title">Payslip Summary</string>
+    <string name="total_hours_month_format">Total hours %1$s %2$d: %3$s h</string>
+    <string name="total_incl_carry_in">Total incl. carry-in: %1$s h</string>
+    <string name="employee_label">Employee: %1$s</string>
+    <string name="employer_label">Employer: %1$s</string>
+    <string name="tax_class_label">Tax Class: %1$d</string>
+    <string name="month_label">Month: %1$s</string>
+    <string name="date_col">Date</string>
+    <string name="day_col">Day</string>
+    <string name="start_col">Start</string>
+    <string name="break_col">Break</string>
+    <string name="end_col">End</string>
+    <string name="hours_col">Hours</string>
+    <string name="paid_hours_label">Paid hours: %1$s</string>
+    <string name="opening_balance">Opening balance</string>
+    <string name="carry_in_from">Carry-in from %1$s</string>
+    <string name="carry_out_to">Carry-out to %1$s</string>
+
     <!-- Day & Hours Dialogs -->
     <string name="add_hours_for">Add hours for %1$s</string>
     <string name="hours_for">Hours for %1$s</string>
@@ -140,7 +165,7 @@
     <string name="no_backups_found">No backups found in folder.</string>
     <string name="restore">Restore</string>
     <string name="restore_data">Restore Data</string>
-    <string name="restore_from_file">Restore from file...</string>
+    <string name="restore_from_file">Aus Datei wiederherstellen...</string>
     <string name="restore_confirm_title">Restore from backup?</string>
     <string name="restore_confirm_message">Restore from backup? Current data will be replaced by the backup. Proceed?</string>
     <string name="select_date">Select Date</string>
@@ -158,7 +183,6 @@
     <string name="date">Date</string>
     <string name="day">Day</string>
     <string name="start">Start</string>
-    <string name="break_col">Break</string>
     <string name="end">End</string>
     <string name="hourly_wage">Hourly Wage</string>
     <string name="estimate_not_official">Estimate, not an official payslip</string>
