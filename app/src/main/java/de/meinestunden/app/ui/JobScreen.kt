@@ -1,5 +1,6 @@
 package de.meinestunden.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -60,6 +62,14 @@ import de.meinestunden.app.ui.theme.CarryNegativeDark
 import de.meinestunden.app.ui.theme.CarryNegativeLight
 import de.meinestunden.app.ui.theme.CarryPositiveDark
 import de.meinestunden.app.ui.theme.CarryPositiveLight
+import de.meinestunden.app.ui.theme.PlannedBlueDark
+import de.meinestunden.app.ui.theme.PlannedBlueLight
+import de.meinestunden.app.ui.theme.PlannedBlueTextDark
+import de.meinestunden.app.ui.theme.PlannedBlueTextLight
+import de.meinestunden.app.ui.theme.WorkedGreenDark
+import de.meinestunden.app.ui.theme.WorkedGreenLight
+import de.meinestunden.app.ui.theme.WorkedGreenTextDark
+import de.meinestunden.app.ui.theme.WorkedGreenTextLight
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -383,10 +393,10 @@ fun MonthCalendarView(
     val firstDayOfMonth = yearMonth.atDay(1)
     val daysInMonth = yearMonth.lengthOfMonth()
     val firstDayOfWeek = firstDayOfMonth.dayOfWeek.value // 1 = Monday, 7 = Sunday
-
     val entryMap = entries.groupBy { LocalDate.ofEpochDay(it.date) }
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
 
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         // Weekday headers
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
             listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach { day ->
@@ -395,7 +405,6 @@ fun MonthCalendarView(
         }
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Grid of days
         val totalCells = ((firstDayOfWeek - 1) + daysInMonth + 6) / 7 * 7
         val daysList = (1..totalCells).map { index ->
             val dayNumber = index - (firstDayOfWeek - 1)
@@ -407,38 +416,50 @@ fun MonthCalendarView(
                 week.forEach { date ->
                     if (date != null) {
                         val dayEntries = entryMap[date] ?: emptyList()
-                        val hasEntries = dayEntries.isNotEmpty()
-                        val workedMin = dayEntries.sumOf { e ->
-                            if (e.startMinute != null && e.endMinute != null) {
-                                HoursCalculator.workedMinutes(e.startMinute, e.endMinute, e.breakMinutes)
-                            } else {
-                                e.creditedMinutes ?: 0
-                            }
+                        val hasWorked = dayEntries.any { HoursCalculator.countsAsWorked(it) }
+                        val hasPlanned = dayEntries.any { !HoursCalculator.countsAsWorked(it) }
+
+                        val minutes = if (hasWorked) {
+                            dayEntries.filter { HoursCalculator.countsAsWorked(it) }.sumOf { HoursCalculator.entryMinutes(it) }
+                        } else if (hasPlanned) {
+                            dayEntries.filter { !HoursCalculator.countsAsWorked(it) }.sumOf { HoursCalculator.rawEntryMinutes(it) }
+                        } else {
+                            0
+                        }
+
+                        val containerColor = when {
+                            hasWorked -> if (isDark) WorkedGreenDark else WorkedGreenLight
+                            hasPlanned -> if (isDark) PlannedBlueDark else PlannedBlueLight
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        val contentColor = when {
+                            hasWorked -> if (isDark) WorkedGreenTextDark else WorkedGreenTextLight
+                            hasPlanned -> if (isDark) PlannedBlueTextDark else PlannedBlueTextLight
+                            else -> MaterialTheme.colorScheme.onSurface
                         }
 
                         Card(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clickable { onDateClick(date) },
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (hasEntries) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = if (hasEntries) 2.dp else 0.dp)
+                            colors = CardDefaults.cardColors(containerColor = containerColor),
+                            elevation = CardDefaults.cardElevation(defaultElevation = if (hasWorked || hasPlanned) 2.dp else 0.dp)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxSize().padding(4.dp),
+                                modifier = Modifier.fillMaxSize().padding(2.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
                                     text = date.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = contentColor
                                 )
-                                if (hasEntries && workedMin > 0) {
+                                if (minutes > 0) {
                                     Text(
-                                        text = HoursCalculator.formatHm(workedMin),
+                                        text = HoursCalculator.formatHm(minutes),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = contentColor
                                     )
                                 }
                             }
@@ -447,6 +468,24 @@ fun MonthCalendarView(
                         Spacer(modifier = Modifier.size(42.dp))
                     }
                 }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        // Legend
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(modifier = Modifier.size(12.dp).background(if (isDark) WorkedGreenDark else WorkedGreenLight))
+                Text(stringResource(R.string.legend_worked), style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(modifier = Modifier.size(12.dp).background(if (isDark) PlannedBlueDark else PlannedBlueLight))
+                Text(stringResource(R.string.legend_planned), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -566,6 +605,10 @@ fun DayDetailDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
+                            val isWorked = HoursCalculator.countsAsWorked(entry)
+                            val labelPrefix = if (isWorked) stringResource(R.string.worked_label) else stringResource(R.string.planned_label)
+                            val entryMins = HoursCalculator.rawEntryMinutes(entry)
+
                             val timeStr = if (entry.startMinute != null && entry.endMinute != null) {
                                 val sH = entry.startMinute / 60; val sM = entry.startMinute % 60
                                 val eH = entry.endMinute / 60; val eM = entry.endMinute % 60
@@ -574,6 +617,7 @@ fun DayDetailDialog(
                                 entry.dayType
                             }
                             Text(timeStr, style = MaterialTheme.typography.bodyMedium)
+                            Text("$labelPrefix: ${HoursCalculator.formatHm(entryMins)} h", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             if (!entry.note.isNullOrBlank()) {
                                 Text(entry.note.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                             }

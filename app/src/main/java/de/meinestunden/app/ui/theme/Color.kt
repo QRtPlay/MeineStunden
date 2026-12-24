@@ -14,3 +14,13 @@ val CarryPositiveLight = Color(0xFF15803D)
 val CarryPositiveDark = Color(0xFF4ADE80)
 val CarryNegativeLight = Color(0xFFB91C1C)
 val CarryNegativeDark = Color(0xFFF87171)
+
+val WorkedGreenLight = Color(0xFFDCFCE7)
+val WorkedGreenTextLight = Color(0xFF14532D)
+val WorkedGreenDark = Color(0xFF14532D)
+val WorkedGreenTextDark = Color(0xFF86EFAC)
+
+val PlannedBlueLight = Color(0xFFDBEAFE)
+val PlannedBlueTextLight = Color(0xFF1E40AF)
+val PlannedBlueDark = Color(0xFF1E3A8A)
+val PlannedBlueTextDark = Color(0xFF93C5FD)

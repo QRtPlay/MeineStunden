@@ -54,6 +54,10 @@
     <string name="tap_date_add_view">Tap a date to add or view hours:</string>
     <string name="entries_this_month">Entries this month:</string>
     <string name="duration">Duration</string>
+    <string name="legend_worked">Worked</string>
+    <string name="legend_planned">Planned</string>
+    <string name="worked_label">Worked</string>
+    <string name="planned_label">Planned</string>
 
     <!-- Day & Hours Dialogs -->
     <string name="add_hours_for">Add hours for %1$s</string>
@@ -140,7 +144,8 @@
     <string name="restore_confirm_title">Restore from backup?</string>
     <string name="restore_confirm_message">Restore from backup? Current data will be replaced by the backup. Proceed?</string>
     <string name="select_date">Select Date</string>
-    <string name="last_backup_prefix">Last backup: %1$s</string>
+    <string name="last_backup_prefix">Last backup:</string>
+    <string name="last_backup_formatted">Last backup: %1$s</string>
     <string name="no_backup_yet">No backup yet</string>
     <string name="system_default">System default</string>
 
@@ -157,5 +162,5 @@
     <string name="end">End</string>
     <string name="hourly_wage">Hourly Wage</string>
     <string name="estimate_not_official">Estimate, not an official payslip</string>
-    <string name="made_with_ai">Made with AI under human supervision. Estimates only, not an official payslip.</string>
+    <string name="made_with_ai">Mit KI unter menschlicher Aufsicht erstellt. Nur Schätzungen, keine offizielle Lohnabrechnung.</string>
 </resources>

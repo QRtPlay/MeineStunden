@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -61,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -494,7 +494,7 @@ fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.0.0"
+    val versionName = packageInfo?.versionName ?: "1.1.0"
 
     Scaffold(
         topBar = {
@@ -530,7 +530,7 @@ fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
             // DATA SECTION
             SettingsSectionHeader(text = stringResource(R.string.section_data))
             SettingsRow(
-                icon = Icons.Default.Settings,
+                icon = painterResource(R.drawable.ic_backup_settings),
                 title = stringResource(R.string.row_backup_restore),
                 subtitle = lastBackupText,
                 onClick = { onNavigate(SettingsRoute.BackupRestore) }
@@ -547,7 +547,7 @@ fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
             // APP SECTION
             SettingsSectionHeader(text = stringResource(R.string.section_app))
             SettingsRow(
-                icon = Icons.Default.Settings,
+                icon = painterResource(R.drawable.ic_globe),
                 title = stringResource(R.string.row_language),
                 subtitle = currentLangLabel,
                 onClick = { onNavigate(SettingsRoute.Language) }
@@ -564,7 +564,7 @@ fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
             // SUPPORT SECTION
             SettingsSectionHeader(text = stringResource(R.string.section_support))
             SettingsRow(
-                icon = Icons.Default.Info,
+                icon = painterResource(R.drawable.ic_help),
                 title = stringResource(R.string.row_help),
                 subtitle = stringResource(R.string.row_help_sub),
                 onClick = { onNavigate(SettingsRoute.Help) }
@@ -591,7 +591,7 @@ fun SettingsSectionHeader(text: String) {
 
 @Composable
 fun SettingsRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: Any,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -604,12 +604,24 @@ fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
-        )
+        when (icon) {
+            is androidx.compose.ui.graphics.vector.ImageVector -> {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            is androidx.compose.ui.graphics.painter.Painter -> {
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
@@ -627,6 +639,7 @@ fun SettingsRow(
 fun PersonalDataScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val db = remember { AppDatabase.getInstance(context) }
+    val savedStr = stringResource(R.string.saved)
 
     var userProfile by remember { mutableStateOf<UserProfileEntity?>(null) }
     var nameInput by remember { mutableStateOf("") }
@@ -715,7 +728,7 @@ fun PersonalDataScreen(onBack: () -> Unit) {
                                     userProfile!!.copy(taxClass = taxClassInput)
                                 )
                                 userProfile = db.userProfileDao().get()
-                                statusMessage = context.getString(R.string.saved)
+                                statusMessage = savedStr
                             }
                         }
                     },
@@ -1134,7 +1147,7 @@ fun AboutScreen(onBack: () -> Unit) {
             null
         }
     }
-    val versionName = packageInfo?.versionName ?: "1.0.0"
+    val versionName = packageInfo?.versionName ?: "1.1.0"
 
     Scaffold(
         topBar = {

@@ -37,6 +37,15 @@ object HoursCalculator {
         return e.creditedMinutes ?: 0
     }
 
+    fun rawEntryMinutes(e: DayEntryEntity): Int {
+        if (e.dayType == "WORK") {
+            val s = e.startMinute
+            val en = e.endMinute
+            return if (s == null || en == null) 0 else workedMinutes(s, en, e.breakMinutes)
+        }
+        return e.creditedMinutes ?: 0
+    }
+
     fun totalMinutes(entries: List<DayEntryEntity>): Int = entries.sumOf { entryMinutes(it) }
 
     /** Epoch day of the Monday of the week that contains this day. 1970-01-01 was a Thursday. */

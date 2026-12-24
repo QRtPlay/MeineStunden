@@ -54,6 +54,10 @@
     <string name="tap_date_add_view">Tippe auf ein Datum, um Stunden hinzuzufügen oder anzusehen:</string>
     <string name="entries_this_month">Einträge diesen Monat:</string>
     <string name="duration">Dauer</string>
+    <string name="legend_worked">Gearbeitet</string>
+    <string name="legend_planned">Geplant</string>
+    <string name="worked_label">Gearbeitet</string>
+    <string name="planned_label">Geplant</string>
 
     <!-- Day & Hours Dialogs -->
     <string name="add_hours_for">Stunden hinzufügen für %1$s</string>
@@ -110,7 +114,7 @@
     <string name="row_language">Sprache</string>
     <string name="row_about">Über die App</string>
     <string name="row_help">Hilfe</string>
-    <string name="row_help_sub">Fragen und Tipps</string>
+    <string name="row_help_sub">Questions and tips</string>
     <string name="row_contact">Kontakt und Feedback</string>
     <string name="row_contact_sub">Ein Problem melden oder Nachricht senden</string>
 
@@ -140,7 +144,8 @@
     <string name="restore_confirm_title">Aus Sicherung wiederherstellen?</string>
     <string name="restore_confirm_message">Aus Sicherung wiederherstellen? Aktuelle Daten werden durch die Sicherung ersetzt. Fortfahren?</string>
     <string name="select_date">Datum auswählen</string>
-    <string name="last_backup_prefix">Letztes Backup: %1$s</string>
+    <string name="last_backup_prefix">Letztes Backup:</string>
+    <string name="last_backup_formatted">Letztes Backup: %1$s</string>
     <string name="no_backup_yet">Noch kein Backup</string>
     <string name="system_default">Systemstandard</string>
 
