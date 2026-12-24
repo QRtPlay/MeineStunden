@@ -69,16 +69,22 @@
 
     <!-- Payslip Dialog -->
     <string name="enter_payslip_data">Abrechnungsdaten eingeben</string>
-    <string name="paid_hours_decimal">Bezahlte Stunden (optional, Dezimal)</string>
-    <string name="gross_eur_opt">Brutto (€, optional)</string>
-    <string name="wage_tax_eur_opt">Lohnsteuer (€, optional)</string>
-    <string name="soli_eur_opt">Solidaritätszuschlag (€, optional)</string>
-    <string name="church_tax_eur_opt">Kirchensteuer (€, optional)</string>
-    <string name="health_ins_eur_opt">Krankenversicherung (€, optional)</string>
-    <string name="care_ins_eur_opt">Pflegeversicherung (€, optional)</string>
-    <string name="pension_ins_eur_opt">Rentenversicherung (€, optional)</string>
-    <string name="unemployment_ins_eur_opt">Arbeitslosenversicherung (€, optional)</string>
-    <string name="net_eur_opt">Netto (€, optional)</string>
+    <string name="paid_hours_decimal">Bezahlte Stunden (z.B. 35:30 oder 35,5)</string>
+    <string name="gross_calculated">Brutto (berechnet aus bezahlten Stunden)</string>
+    <string name="reset_to_calculated">Auf berechnet zurücksetzen</string>
+    <string name="empty_lines_estimate">Leere Zeilen verwenden die Schätzung.</string>
+    <string name="deductions_exceed_gross">Warnung: Gesamtabzüge übersteigen das Bruttoeinkommen.</string>
+    <string name="estimate_hint">Schätzung %1$s</string>
+    <string name="hours_available_msg">Verfügbare Stunden diesen Monat: %1$s (gearbeitet + Übertrag)</string>
+    <string name="carry_out_msg">Übertrag nach %1$s: %2$s</string>
+
+    <string name="wage_tax">Lohnsteuer</string>
+    <string name="soli_surcharge">Solidaritätszuschlag</string>
+    <string name="church_tax">Kirchensteuer</string>
+    <string name="health_insurance">Krankenversicherung</string>
+    <string name="care_insurance">Pflegeversicherung</string>
+    <string name="pension_insurance">Rentenversicherung</string>
+    <string name="unemployment_insurance">Arbeitslosenversicherung</string>
 
     <!-- Welcome / Initial Setup -->
     <string name="welcome_title">Willkommen! Bitte geben Sie Ihre Daten ein</string>
@@ -150,6 +156,6 @@
     <string name="break_col">Pause</string>
     <string name="end">Ende</string>
     <string name="hourly_wage">Stundenlohn</string>
-    <string name="estimate_not_official">Schätzung, keine offizielle Lohnabrechnung</string>
+    <string name="estimate_not_official">Estimate, not an official payslip</string>
     <string name="made_with_ai">Mit KI unter menschlicher Aufsicht erstellt. Nur Schätzungen, keine offizielle Lohnabrechnung.</string>
 </resources>

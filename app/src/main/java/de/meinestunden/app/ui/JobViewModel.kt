@@ -105,7 +105,7 @@ class JobViewModel(application: Application, val jobId: Long) : AndroidViewModel
         care: Int?,
         pension: Int?,
         unemployment: Int?,
-        net: Int?
+        net: Int? = null
     ) {
         viewModelScope.launch {
             val existing = db.monthPayslipDao().get(jobId, year, month)
@@ -124,7 +124,7 @@ class JobViewModel(application: Application, val jobId: Long) : AndroidViewModel
                     careCents = care,
                     pensionCents = pension,
                     unemploymentCents = unemployment,
-                    netCents = net
+                    netCents = null
                 )
             )
         }

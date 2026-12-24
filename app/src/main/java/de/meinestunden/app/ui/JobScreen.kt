@@ -1,6 +1,5 @@
 package de.meinestunden.app.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +19,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,16 +40,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import de.meinestunden.app.R
 import de.meinestunden.app.data.AppDatabase
 import de.meinestunden.app.data.DayEntryEntity
+import de.meinestunden.app.data.JobEntity
 import de.meinestunden.app.data.MonthPayslipEntity
 import de.meinestunden.app.data.UserProfileEntity
+import de.meinestunden.app.data.UserSettings
+import de.meinestunden.app.data.WageEntity
 import de.meinestunden.app.logic.HoursCalculator
+import de.meinestunden.app.logic.MonthFigures
 import de.meinestunden.app.logic.PayCalculator
 import de.meinestunden.app.logic.PdfExporter
 import de.meinestunden.app.ui.theme.CarryNegativeDark
@@ -173,7 +178,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
             }
 
             figures?.let { fig ->
-                val label = if (fig.fromPayslip) "From payslip" else "Estimate"
+                val label = if (fig.fromPayslip) stringResource(R.string.from_payslip) else stringResource(R.string.estimate)
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -185,7 +190,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                     ) {
                         // 1. Hours this month
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Hours this month", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.hours_this_month), style = MaterialTheme.typography.bodyMedium)
                             Text("${HoursCalculator.formatHm(fig.hoursMinutes)} h", style = MaterialTheme.typography.bodyMedium)
                         }
                         // 2. Carry-in (signed, colored)
@@ -199,7 +204,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                         }
                         // 3. Total hours (worked + carry-in)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Total hours (worked + carry-in)", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.total_hours_worked_carry), style = MaterialTheme.typography.bodyMedium)
                             Text("${HoursCalculator.formatHm(fig.totalMinutes)} h", style = MaterialTheme.typography.bodyMedium)
                         }
                         // 4. Paid hours
@@ -208,8 +213,8 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val paidStr = if (fig.paidMinutes > 0) "${HoursCalculator.formatHm(fig.paidMinutes)} h" else "0 (not entered)"
-                            Text("Paid hours", style = MaterialTheme.typography.bodyMedium)
+                            val paidStr = if (fig.paidMinutes > 0) "${HoursCalculator.formatHm(fig.paidMinutes)} h" else stringResource(R.string.not_entered_zero)
+                            Text(stringResource(R.string.paid_hours), style = MaterialTheme.typography.bodyMedium)
                             Text(paidStr, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                         }
                         // 5. Carry-out (signed, colored)
@@ -228,8 +233,8 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Gross: ${PayCalculator.formatEuro(fig.grossCents)} | Ded.: -${PayCalculator.formatEuro(fig.deductionsCents)}", style = MaterialTheme.typography.bodySmall)
-                            Text("Net: ${PayCalculator.formatEuro(fig.netCents)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            Text("${stringResource(R.string.gross)}: ${PayCalculator.formatEuro(fig.grossCents)} | ${stringResource(R.string.deductions)}: -${PayCalculator.formatEuro(fig.deductionsCents)}", style = MaterialTheme.typography.bodySmall)
+                            Text("${stringResource(R.string.net)}: ${PayCalculator.formatEuro(fig.netCents)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -240,11 +245,11 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                             Row {
                                 if (fig.fromPayslip) {
                                     TextButton(onClick = { viewModel.removePayslip(yearMonth.year, yearMonth.monthValue) }, contentPadding = PaddingValues(4.dp)) {
-                                        Text("Remove payslip data", color = MaterialTheme.colorScheme.error)
+                                        Text(stringResource(R.string.remove_payslip_data), color = MaterialTheme.colorScheme.error)
                                     }
                                 }
                                 TextButton(onClick = { showPayslipDialog = true }, contentPadding = PaddingValues(4.dp)) {
-                                    Text(if (fig.fromPayslip) "Edit Payslip" else "Enter Payslip")
+                                    Text(if (fig.fromPayslip) stringResource(R.string.edit_payslip) else stringResource(R.string.enter_payslip))
                                 }
                             }
                         }
@@ -253,7 +258,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text("Tap a date to add or view hours:", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(stringResource(R.string.tap_date_add_view), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
 
             // Calendar View of the Month
             MonthCalendarView(
@@ -321,7 +326,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                         }
                         context.startActivity(android.content.Intent.createChooser(intent, "Share Simple PDF Summary"))
                     }
-                }) { Text("Simple Summary") }
+                }) { Text(stringResource(R.string.simple_summary)) }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -336,7 +341,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                         }
                         context.startActivity(android.content.Intent.createChooser(intent, "Share Advanced PDF Summary"))
                     }
-                }) { Text("Advanced Summary") }
+                }) { Text(stringResource(R.string.advanced_summary)) }
             }
         )
     }
@@ -344,8 +349,12 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
     if (showPayslipDialog) {
         EditPayslipDialog(
             payslip = payslip,
+            figures = figures,
+            job = job,
+            wages = wages,
+            yearMonth = yearMonth,
             onDismiss = { showPayslipDialog = false },
-            onSave = { paidMins, gross, tax, soli, church, health, care, pension, unemployment, net ->
+            onSave = { paidMins, gross, tax, soli, church, health, care, pension, unemployment ->
                 viewModel.savePayslip(
                     year = yearMonth.year,
                     month = yearMonth.monthValue,
@@ -357,8 +366,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                     health = health,
                     care = care,
                     pension = pension,
-                    unemployment = unemployment,
-                    net = net
+                    unemployment = unemployment
                 )
                 showPayslipDialog = false
             }
@@ -399,31 +407,36 @@ fun MonthCalendarView(
                 week.forEach { date ->
                     if (date != null) {
                         val dayEntries = entryMap[date] ?: emptyList()
-                        val totalMinutes = dayEntries.sumOf { HoursCalculator.entryMinutes(it) }
-                        val hasHours = totalMinutes > 0
+                        val hasEntries = dayEntries.isNotEmpty()
+                        val workedMin = dayEntries.sumOf { e ->
+                            if (e.startMinute != null && e.endMinute != null) {
+                                HoursCalculator.workedMinutes(e.startMinute, e.endMinute, e.breakMinutes)
+                            } else {
+                                e.creditedMinutes ?: 0
+                            }
+                        }
 
                         Card(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(42.dp)
                                 .clickable { onDateClick(date) },
                             colors = CardDefaults.cardColors(
-                                containerColor = if (hasHours) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                                containerColor = if (hasEntries) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
                             ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                            elevation = CardDefaults.cardElevation(defaultElevation = if (hasEntries) 2.dp else 0.dp)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxSize().padding(2.dp),
+                                modifier = Modifier.fillMaxSize().padding(4.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
                                     text = date.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (hasHours) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
-                                if (hasHours) {
+                                if (hasEntries && workedMin > 0) {
                                     Text(
-                                        text = HoursCalculator.formatHm(totalMinutes),
+                                        text = HoursCalculator.formatHm(workedMin),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -431,7 +444,7 @@ fun MonthCalendarView(
                             }
                         }
                     } else {
-                        Box(modifier = Modifier.size(44.dp))
+                        Spacer(modifier = Modifier.size(42.dp))
                     }
                 }
             }
@@ -439,8 +452,98 @@ fun MonthCalendarView(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayDetailDialog(
+fun AddEntryDialog(
+    defaultDate: LocalDate,
+    onDismiss: () -> Unit,
+    onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String) -> Unit
+) {
+    var date by remember { mutableStateOf(defaultDate) }
+    var startStr by remember { mutableStateOf("09:00") }
+    var endStr by remember { mutableStateOf("17:00") }
+    var breakStr by remember { mutableStateOf("30") }
+    var dayType by remember { mutableStateOf("WORK") }
+    var creditedStr by remember { mutableStateOf("8:00") }
+    var planned by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add hours for " + date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = dayType == "WORK", onClick = { dayType = "WORK" }, label = { Text("Work") })
+                    FilterChip(selected = dayType == "VACATION", onClick = { dayType = "VACATION" }, label = { Text("Vacation") })
+                    FilterChip(selected = dayType == "SICK", onClick = { dayType = "SICK" }, label = { Text("Sick") })
+                }
+                if (dayType == "WORK") {
+                    OutlinedTextField(
+                        value = startStr,
+                        onValueChange = { startStr = it },
+                        label = { Text("Start time (HH:MM)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = endStr,
+                        onValueChange = { endStr = it },
+                        label = { Text("End time (HH:MM)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = breakStr,
+                        onValueChange = { breakStr = it },
+                        label = { Text("Break in minutes") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = creditedStr,
+                        onValueChange = { creditedStr = it },
+                        label = { Text("Credited hours (e.g. 8:00)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Note (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Planned shift", modifier = Modifier.weight(1f))
+                    Switch(checked = planned, onCheckedChange = { planned = it })
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val startMin = parseTimeMinutes(startStr)
+                    val endMin = parseTimeMinutes(endStr)
+                    val breakMins = breakStr.toIntOrNull() ?: 0
+                    val creditedMins = parseTimeMinutes(creditedStr)
+                    onSave(date, startMin, endMin, breakMins, dayType, creditedMins, planned, note)
+                }
+            ) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayDetailDialog(
     date: LocalDate,
     entries: List<DayEntryEntity>,
     onDismiss: () -> Unit,
@@ -448,266 +551,88 @@ private fun DayDetailDialog(
     onDelete: (DayEntryEntity) -> Unit,
     onAddAnother: () -> Unit
 ) {
-    var entryToDelete by remember { mutableStateOf<DayEntryEntity?>(null) }
-    var entryToEdit by remember { mutableStateOf<DayEntryEntity?>(null) }
-    val formattedDate = date.format(DateTimeFormatter.ofPattern("EEE, dd.MM.yyyy", Locale.ENGLISH))
-
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Hours for $formattedDate") },
+        title = { Text("Hours for " + date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (entries.isEmpty()) {
-                    Text("No shifts recorded for this day.", style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    entries.forEach { entry ->
-                        val startStr = entry.startMinute?.let { HoursCalculator.formatHm(it) } ?: "-"
-                        val endStr = entry.endMinute?.let { HoursCalculator.formatHm(it) } ?: "-"
-                        val worked = HoursCalculator.entryMinutes(entry)
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Start: $startStr | End: $endStr", style = MaterialTheme.typography.bodyMedium)
-                                Text("Break: ${entry.breakMinutes}m | Worked: ${HoursCalculator.formatHm(worked)} h", style = MaterialTheme.typography.bodySmall)
-                                if (entry.planned) Text("Planned shift", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                                if (!entry.note.isNullOrBlank()) Text("Note: ${entry.note}", style = MaterialTheme.typography.bodySmall)
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    TextButton(onClick = { entryToEdit = entry }) {
-                                        Text("Edit")
-                                    }
-                                    TextButton(onClick = { entryToDelete = entry }) {
-                                        Text("Delete", color = MaterialTheme.colorScheme.error)
-                                    }
-                                }
+                entries.forEach { entry ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            val timeStr = if (entry.startMinute != null && entry.endMinute != null) {
+                                val sH = entry.startMinute / 60; val sM = entry.startMinute % 60
+                                val eH = entry.endMinute / 60; val eM = entry.endMinute % 60
+                                String.format(Locale.GERMANY, "%02d:%02d - %02d:%02d", sH, sM, eH, eM)
+                            } else {
+                                entry.dayType
                             }
+                            Text(timeStr, style = MaterialTheme.typography.bodyMedium)
+                            if (!entry.note.isNullOrBlank()) {
+                                Text(entry.note.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                            }
+                        }
+                        Row {
+                            TextButton(onClick = { onEdit(entry) }) { Text("Edit") }
+                            TextButton(onClick = { onDelete(entry) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                         }
                     }
                 }
+                TextButton(onClick = onAddAnother) { Text("+ Add another shift") }
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onAddAnother) {
-                    Text("Add another shift")
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("Close")
-                }
-            }
+            TextButton(onClick = onDismiss) { Text("Close") }
         }
-    )
-
-    entryToDelete?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { entryToDelete = null },
-            title = { Text("Delete the hours for $formattedDate?") },
-            text = { Text("Delete the hours for $formattedDate?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDelete(entry)
-                        entryToDelete = null
-                        if (entries.size <= 1) onDismiss()
-                    }
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { entryToDelete = null }) { Text("Cancel") }
-            }
-        )
-    }
-
-    entryToEdit?.let { entry ->
-        EditEntryDialog(
-            entry = entry,
-            onDismiss = { entryToEdit = null },
-            onSave = { updatedEntry ->
-                onEdit(updatedEntry)
-                entryToEdit = null
-                onDismiss()
-            }
-        )
-    }
-}
-
-@Composable
-private fun AddEntryDialog(
-    defaultDate: LocalDate,
-    onDismiss: () -> Unit,
-    onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String?) -> Unit
-) {
-    var startStr by remember { mutableStateOf("09:00") }
-    var endStr by remember { mutableStateOf("17:00") }
-    var breakStr by remember { mutableStateOf("0") }
-    var planned by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
-
-    val start = parseTimeMinutes(startStr)
-    val end = parseTimeMinutes(endStr)
-    val breakMins = breakStr.toIntOrNull() ?: 0
-    val valid = start != null && end != null
-
-    val formattedTitleDate = defaultDate.format(DateTimeFormatter.ofPattern("EEE, dd.MM.yyyy", Locale.ENGLISH))
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add hours for $formattedTitleDate") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = startStr,
-                    onValueChange = { startStr = it },
-                    label = { Text("Start time (HH:MM)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = endStr,
-                    onValueChange = { endStr = it },
-                    label = { Text("End time (HH:MM)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = breakStr,
-                    onValueChange = { breakStr = it },
-                    label = { Text("Break in minutes") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Planned shift", modifier = Modifier.weight(1f))
-                    Switch(checked = planned, onCheckedChange = { planned = it })
-                }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Note (optional)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = valid,
-                onClick = {
-                    onSave(defaultDate, start, end, breakMins, "WORK", null, planned, note.ifBlank { null })
-                }
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
-}
-
-@Composable
-private fun EditEntryDialog(
-    entry: DayEntryEntity,
-    onDismiss: () -> Unit,
-    onSave: (DayEntryEntity) -> Unit
-) {
-    var startStr by remember { mutableStateOf(entry.startMinute?.let { HoursCalculator.formatHm(it) } ?: "09:00") }
-    var endStr by remember { mutableStateOf(entry.endMinute?.let { HoursCalculator.formatHm(it) } ?: "17:00") }
-    var breakStr by remember { mutableStateOf(entry.breakMinutes.toString()) }
-    var planned by remember { mutableStateOf(entry.planned) }
-    var note by remember { mutableStateOf(entry.note ?: "") }
-
-    val start = parseTimeMinutes(startStr)
-    val end = parseTimeMinutes(endStr)
-    val breakMins = breakStr.toIntOrNull() ?: 0
-    val valid = start != null && end != null
-
-    val date = LocalDate.ofEpochDay(entry.date)
-    val formattedDate = date.format(DateTimeFormatter.ofPattern("EEE, dd.MM.yyyy", Locale.ENGLISH))
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Edit hours for $formattedDate") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = startStr,
-                    onValueChange = { startStr = it },
-                    label = { Text("Start time (HH:MM)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = endStr,
-                    onValueChange = { endStr = it },
-                    label = { Text("End time (HH:MM)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = breakStr,
-                    onValueChange = { breakStr = it },
-                    label = { Text("Break in minutes") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Planned shift", modifier = Modifier.weight(1f))
-                    Switch(checked = planned, onCheckedChange = { planned = it })
-                }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Note (optional)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = valid,
-                onClick = {
-                    if (start != null && end != null) {
-                        onSave(
-                            entry.copy(
-                                startMinute = start,
-                                endMinute = end,
-                                breakMinutes = breakMins,
-                                planned = planned,
-                                confirmed = !planned,
-                                note = note.ifBlank { null }
-                            )
-                        )
-                    }
-                }
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
 @Composable
 private fun EditPayslipDialog(
     payslip: MonthPayslipEntity?,
+    figures: MonthFigures?,
+    job: JobEntity?,
+    wages: List<WageEntity>,
+    yearMonth: YearMonth,
     onDismiss: () -> Unit,
-    onSave: (Int?, Int?, Int?, Int?, Int?, Int?, Int?, Int?, Int?, Int?) -> Unit
+    onSave: (Int?, Int?, Int?, Int?, Int?, Int?, Int?, Int?, Int?) -> Unit
 ) {
-    var paidHoursStr by remember { mutableStateOf(payslip?.paidMinutes?.let { HoursCalculator.formatDecimal(it) } ?: "") }
-    var grossStr by remember { mutableStateOf(payslip?.grossCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
+    val totalMins = figures?.totalMinutes ?: 0
+    val totalHoursStr = HoursCalculator.formatHm(totalMins)
+
+    var paidHoursStr by remember {
+        mutableStateOf(
+            payslip?.paidMinutes?.let { HoursCalculator.formatDecimal(it) } ?: HoursCalculator.formatDecimal(totalMins)
+        )
+    }
+
+    val wageCents = HoursCalculator.wageForDate(wages, yearMonth.atDay(1).toEpochDay()) ?: 0
+    val parsedPaidMins = parseDecimalMinutes(paidHoursStr) ?: totalMins
+    val calculatedGrossCents = (parsedPaidMins.toLong() * wageCents / 60L).toInt()
+
+    var isManualGross by remember { mutableStateOf(payslip?.grossCents != null) }
+    var grossStr by remember {
+        mutableStateOf(
+            payslip?.grossCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) }
+                ?: String.format(Locale.GERMANY, "%.2f", calculatedGrossCents / 100.0)
+        )
+    }
+
+    val currentGrossCents = if (isManualGross) {
+        parseEuroCentsOpt(grossStr) ?: calculatedGrossCents
+    } else {
+        calculatedGrossCents
+    }
+
+    val userSettings = UserSettings(taxClass = 1, federalState = job?.federalState ?: "NW")
+    val estimate = PayCalculator.calculate(currentGrossCents, year = yearMonth.year, userSettings = userSettings, job = job)
+
     var taxStr by remember { mutableStateOf(payslip?.wageTaxCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
     var soliStr by remember { mutableStateOf(payslip?.soliCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
     var churchStr by remember { mutableStateOf(payslip?.churchTaxCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
@@ -715,103 +640,189 @@ private fun EditPayslipDialog(
     var careStr by remember { mutableStateOf(payslip?.careCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
     var pensionStr by remember { mutableStateOf(payslip?.pensionCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
     var unemploymentStr by remember { mutableStateOf(payslip?.unemploymentCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
-    var netStr by remember { mutableStateOf(payslip?.netCents?.let { String.format(Locale.GERMANY, "%.2f", it / 100.0) } ?: "") }
+
+    val jobType = job?.type ?: "FULL_TIME"
+    val showPension = true
+    val showTax = jobType != "MINI_JOB" || (job?.miniJobEmployerFlatTax == false)
+    val showAll = jobType == "FULL_TIME" || jobType == "PART_TIME"
+
+    val taxVal = parseEuroCentsOpt(taxStr) ?: estimate.wageTaxCents
+    val soliVal = parseEuroCentsOpt(soliStr) ?: estimate.soliCents
+    val churchVal = parseEuroCentsOpt(churchStr) ?: estimate.churchTaxCents
+    val healthVal = parseEuroCentsOpt(healthStr) ?: estimate.healthCents
+    val careVal = parseEuroCentsOpt(careStr) ?: estimate.careCents
+    val pensionVal = parseEuroCentsOpt(pensionStr) ?: estimate.pensionCents
+    val unemploymentVal = parseEuroCentsOpt(unemploymentStr) ?: estimate.unemploymentCents
+
+    val totalDeductions = (if (showAll || showTax) taxVal else 0) +
+            (if (showAll) soliVal + churchVal + healthVal + careVal + unemploymentVal else 0) +
+            (if (showPension) pensionVal else 0)
+
+    val netCents = (currentGrossCents - totalDeductions).coerceAtLeast(0)
+
+    val unpaidMinutes = totalMins - parsedPaidMins
+    val nextMonthName = yearMonth.plusMonths(1).month.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    val carryOutStr = HoursCalculator.formatHm(Math.abs(unpaidMinutes))
+    val carryOutColor = if (unpaidMinutes > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val carryOutSign = if (unpaidMinutes > 0) "+" else if (unpaidMinutes < 0) "-" else ""
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Enter Payslip Data") },
+        title = { Text(stringResource(R.string.enter_payslip_data)) },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Text(
+                    stringResource(R.string.hours_available_msg, totalHoursStr),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+
                 OutlinedTextField(
                     value = paidHoursStr,
-                    onValueChange = { paidHoursStr = it },
-                    label = { Text("Paid hours (optional, decimal)") },
+                    onValueChange = {
+                        paidHoursStr = it
+                        val newMins = parseDecimalMinutes(it) ?: totalMins
+                        if (!isManualGross) {
+                            val newGross = (newMins.toLong() * wageCents / 60L).toInt()
+                            grossStr = String.format(Locale.GERMANY, "%.2f", newGross / 100.0)
+                        }
+                    },
+                    label = { Text(stringResource(R.string.paid_hours)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = grossStr,
-                    onValueChange = { grossStr = it },
-                    label = { Text("Gross (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
+
+                Text(
+                    text = stringResource(R.string.carry_out_msg, nextMonthName, "$carryOutSign$carryOutStr h"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = carryOutColor
                 )
-                OutlinedTextField(
-                    value = taxStr,
-                    onValueChange = { taxStr = it },
-                    label = { Text("Wage Tax (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = soliStr,
-                    onValueChange = { soliStr = it },
-                    label = { Text("Solidarity Surcharge (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = churchStr,
-                    onValueChange = { churchStr = it },
-                    label = { Text("Church Tax (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = healthStr,
-                    onValueChange = { healthStr = it },
-                    label = { Text("Health Insurance (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = careStr,
-                    onValueChange = { careStr = it },
-                    label = { Text("Care Insurance (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = pensionStr,
-                    onValueChange = { pensionStr = it },
-                    label = { Text("Pension Insurance (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = unemploymentStr,
-                    onValueChange = { unemploymentStr = it },
-                    label = { Text("Unemployment Ins. (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = netStr,
-                    onValueChange = { netStr = it },
-                    label = { Text("Net (€, optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = grossStr,
+                        onValueChange = {
+                            isManualGross = true
+                            grossStr = it
+                        },
+                        label = { Text(stringResource(R.string.gross_calculated)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (isManualGross) {
+                        TextButton(onClick = {
+                            isManualGross = false
+                            val newGross = (parsedPaidMins.toLong() * wageCents / 60L).toInt()
+                            grossStr = String.format(Locale.GERMANY, "%.2f", newGross / 100.0)
+                        }) {
+                            Text(stringResource(R.string.reset_to_calculated), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+
+                if (showAll || showTax) {
+                    DeductionField(
+                        label = stringResource(R.string.wage_tax),
+                        value = taxStr,
+                        onValueChange = { taxStr = it },
+                        estimateCents = estimate.wageTaxCents
+                    )
+                }
+                if (showAll) {
+                    DeductionField(
+                        label = stringResource(R.string.soli_surcharge),
+                        value = soliStr,
+                        onValueChange = { soliStr = it },
+                        estimateCents = estimate.soliCents
+                    )
+                    DeductionField(
+                        label = stringResource(R.string.church_tax),
+                        value = churchStr,
+                        onValueChange = { churchStr = it },
+                        estimateCents = estimate.churchTaxCents
+                    )
+                    DeductionField(
+                        label = stringResource(R.string.health_insurance),
+                        value = healthStr,
+                        onValueChange = { healthStr = it },
+                        estimateCents = estimate.healthCents
+                    )
+                    DeductionField(
+                        label = stringResource(R.string.care_insurance),
+                        value = careStr,
+                        onValueChange = { careStr = it },
+                        estimateCents = estimate.careCents
+                    )
+                }
+                if (showPension) {
+                    DeductionField(
+                        label = stringResource(R.string.pension_insurance),
+                        value = pensionStr,
+                        onValueChange = { pensionStr = it },
+                        estimateCents = estimate.pensionCents
+                    )
+                }
+                if (showAll) {
+                    DeductionField(
+                        label = stringResource(R.string.unemployment_insurance),
+                        value = unemploymentStr,
+                        onValueChange = { unemploymentStr = it },
+                        estimateCents = estimate.unemploymentCents
+                    )
+                }
+
+                if (totalDeductions > currentGrossCents) {
+                    Text(
+                        stringResource(R.string.deductions_exceed_gross),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                HorizontalDivider()
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.gross), style = MaterialTheme.typography.bodyMedium)
+                        Text(PayCalculator.formatEuro(currentGrossCents), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.deductions), style = MaterialTheme.typography.bodyMedium)
+                        Text(PayCalculator.formatEuro(totalDeductions), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.net), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(PayCalculator.formatEuro(netCents), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Text(
+                        stringResource(R.string.empty_lines_estimate),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
                     val paidMins = parseDecimalMinutes(paidHoursStr)
-                    val g = parseEuroCentsOpt(grossStr)
+                    val g = if (isManualGross) parseEuroCentsOpt(grossStr) else null
                     val t = parseEuroCentsOpt(taxStr)
                     val soli = parseEuroCentsOpt(soliStr)
                     val church = parseEuroCentsOpt(churchStr)
@@ -819,11 +830,30 @@ private fun EditPayslipDialog(
                     val c = parseEuroCentsOpt(careStr)
                     val p = parseEuroCentsOpt(pensionStr)
                     val u = parseEuroCentsOpt(unemploymentStr)
-                    val n = parseEuroCentsOpt(netStr)
-                    onSave(paidMins, g, t, soli, church, h, c, p, u, n)
+                    onSave(paidMins, g, t, soli, church, h, c, p, u)
                 }
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+@Composable
+private fun DeductionField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    estimateCents: Int
+) {
+    val estimateEuro = PayCalculator.formatEuro(estimateCents)
+    val hintText = stringResource(R.string.estimate_hint, estimateEuro)
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = { Text(hintText, color = MaterialTheme.colorScheme.outline) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth()
     )
 }

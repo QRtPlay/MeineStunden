@@ -69,16 +69,22 @@
 
     <!-- Payslip Dialog -->
     <string name="enter_payslip_data">Enter Payslip Data</string>
-    <string name="paid_hours_decimal">Paid hours (optional, decimal)</string>
-    <string name="gross_eur_opt">Gross (€, optional)</string>
-    <string name="wage_tax_eur_opt">Wage Tax (€, optional)</string>
-    <string name="soli_eur_opt">Solidarity Surcharge (€, optional)</string>
-    <string name="church_tax_eur_opt">Church Tax (€, optional)</string>
-    <string name="health_ins_eur_opt">Health Insurance (€, optional)</string>
-    <string name="care_ins_eur_opt">Care Insurance (€, optional)</string>
-    <string name="pension_ins_eur_opt">Pension Insurance (€, optional)</string>
-    <string name="unemployment_ins_eur_opt">Unemployment Ins. (€, optional)</string>
-    <string name="net_eur_opt">Net (€, optional)</string>
+    <string name="paid_hours_decimal">Paid hours (e.g. 35:30 or 35,5)</string>
+    <string name="gross_calculated">Gross (calculated from paid hours)</string>
+    <string name="reset_to_calculated">Reset to calculated</string>
+    <string name="empty_lines_estimate">Empty lines use the estimate.</string>
+    <string name="deductions_exceed_gross">Warning: Total deductions exceed gross income.</string>
+    <string name="estimate_hint">Estimate %1$s</string>
+    <string name="hours_available_msg">Hours available this month: %1$s (worked + carry-in)</string>
+    <string name="carry_out_msg">Carry-out to %1$s: %2$s</string>
+
+    <string name="wage_tax">Wage Tax</string>
+    <string name="soli_surcharge">Solidarity Surcharge</string>
+    <string name="church_tax">Church Tax</string>
+    <string name="health_insurance">Health Insurance</string>
+    <string name="care_insurance">Care Insurance</string>
+    <string name="pension_insurance">Pension Insurance</string>
+    <string name="unemployment_insurance">Unemployment Ins.</string>
 
     <!-- Welcome / Initial Setup -->
     <string name="welcome_title">Welcome! Please enter your details</string>
