@@ -318,42 +318,83 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
         )
     }
 
-    if (showPdfDialog && figures != null) {
-        AlertDialog(
-            onDismissRequest = { showPdfDialog = false },
-            title = { Text("Export PDF Summary") },
-            text = { Text("Choose the type of summary PDF to generate:") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showPdfDialog = false
-                    job?.let { j ->
-                        val file = PdfExporter.generateShortPdf(context, j, yearMonth, entries, figures!!, userProfile?.userName, userProfile?.taxClass ?: 1)
-                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                            type = "application/pdf"
-                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (showPdfDialog) {
+        val fig = figures
+        if (fig != null) {
+            val payslipBtnText = if (fig.fromPayslip) stringResource(R.string.payslip_button) else stringResource(R.string.estimated_payslip)
+            val timesheetBtnText = stringResource(R.string.timesheet_button)
+            val cancelBtnText = stringResource(R.string.cancel)
+
+            AlertDialog(
+                onDismissRequest = { showPdfDialog = false },
+                title = { Text(stringResource(R.string.export_pdf_title)) },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(stringResource(R.string.export_pdf_choose))
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TextButton(
+                            onClick = {
+                                showPdfDialog = false
+                                job?.let { j ->
+                                    val file = PdfExporter.generateShortPdf(
+                                        context = context,
+                                        job = j,
+                                        yearMonth = yearMonth,
+                                        entries = entries,
+                                        wages = wages,
+                                        figures = fig,
+                                        payslip = payslip,
+                                        userName = userProfile?.userName,
+                                        taxClass = userProfile?.taxClass ?: 1,
+                                        dateOfBirth = userProfile?.dateOfBirth,
+                                        churchMember = false,
+                                        childrenUnder25 = 0,
+                                        healthInsuranceType = "STATUTORY"
+                                    )
+                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "application/pdf"
+                                        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(android.content.Intent.createChooser(intent, payslipBtnText))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(payslipBtnText, style = MaterialTheme.typography.bodyLarge)
                         }
-                        context.startActivity(android.content.Intent.createChooser(intent, "Share Simple PDF Summary"))
-                    }
-                }) { Text(stringResource(R.string.simple_summary)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showPdfDialog = false
-                    job?.let { j ->
-                        val file = PdfExporter.generateExtensivePdf(context, j, yearMonth, entries, wages, figures!!, userProfile?.userName, userProfile?.taxClass ?: 1)
-                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                            type = "application/pdf"
-                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        TextButton(
+                            onClick = {
+                                showPdfDialog = false
+                                job?.let { j ->
+                                    val file = PdfExporter.generateExtensivePdf(context, j, yearMonth, entries, wages, fig, userProfile?.userName, userProfile?.taxClass ?: 1)
+                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "application/pdf"
+                                        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(android.content.Intent.createChooser(intent, timesheetBtnText))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(timesheetBtnText, style = MaterialTheme.typography.bodyLarge)
                         }
-                        context.startActivity(android.content.Intent.createChooser(intent, "Share Advanced PDF Summary"))
                     }
-                }) { Text(stringResource(R.string.advanced_summary)) }
-            }
-        )
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { showPdfDialog = false }) {
+                        Text(cancelBtnText)
+                    }
+                }
+            )
+        }
     }
 
     if (showPayslipDialog) {

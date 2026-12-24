@@ -84,6 +84,28 @@
     <string name="carry_in_from">Carry-in from %1$s</string>
     <string name="carry_out_to">Carry-out to %1$s</string>
 
+    <!-- Estimated Payslip PDF Strings -->
+    <string name="estimated_payslip_title">Estimated payslip</string>
+    <string name="payslip_title">Payslip</string>
+    <string name="based_on_entered_payslip">Based on the payslip data you entered</string>
+    <string name="dob_label">Date of birth: %1$s</string>
+    <string name="job_type_label">Job type: %1$s</string>
+    <string name="church_tax_yes">Church tax: yes</string>
+    <string name="church_tax_no">Church tax: no</string>
+    <string name="children_count">Children: %1$d</string>
+    <string name="earnings_header">Earnings</string>
+    <string name="deductions_header">Deductions</string>
+    <string name="total_deductions">Total deductions</string>
+    <string name="net_pay">Net pay</string>
+    <string name="private_insurance_entered">Private insurance (as entered)</string>
+    <string name="estimate_not_official_payslip">Estimate, not an official payslip.</string>
+    <string name="based_on_payslip_not_official">Based on your entered payslip data. Not an official payslip.</string>
+    <string name="footer_basis_format">Based on: tax class %1$s, %2$s, %3$s, children %4$d, %5$s health insurance</string>
+    <string name="church_yes">church tax yes</string>
+    <string name="church_no">church tax no</string>
+    <string name="statutory_insurance">statutory</string>
+    <string name="private_insurance">private</string>
+
     <!-- Day & Hours Dialogs -->
     <string name="add_hours_for">Add hours for %1$s</string>
     <string name="hours_for">Hours for %1$s</string>
@@ -151,7 +173,7 @@
 
     <string name="personal_data_profile">Personal Data (Employee Profile)</string>
     <string name="locked_profile_note">Name and Date of Birth are locked. You can delete the profile to re-enter from the start.</string>
-    <string name="update_tax_class">Update Tax Class</string>
+    <string name="update_tax_class">Steuerklasse aktualisieren</string>
     <string name="delete_profile">Delete Profile</string>
     <string name="backup_frequency">Backup Frequency</string>
     <string name="backup_folder">Backup Folder</string>

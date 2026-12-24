@@ -84,6 +84,28 @@
     <string name="carry_in_from">Übertrag aus %1$s</string>
     <string name="carry_out_to">Übertrag nach %1$s</string>
 
+    <!-- Estimated Payslip PDF Strings -->
+    <string name="estimated_payslip_title">Voraussichtliche Gehaltsabrechnung</string>
+    <string name="payslip_title">Gehaltsabrechnung</string>
+    <string name="based_on_entered_payslip">Auf Basis deiner eingegebenen Abrechnungsdaten</string>
+    <string name="dob_label">Geburtsdatum: %1$s</string>
+    <string name="job_type_label">Beschäftigungsart: %1$s</string>
+    <string name="church_tax_yes">Kirchensteuer: ja</string>
+    <string name="church_tax_no">Kirchensteuer: nein</string>
+    <string name="children_count">Kinder: %1$d</string>
+    <string name="earnings_header">Bezüge</string>
+    <string name="deductions_header">Abzüge</string>
+    <string name="total_deductions">Summe Abzüge</string>
+    <string name="net_pay">Netto-Auszahlung</string>
+    <string name="private_insurance_entered">Private Krankenversicherung (wie eingegeben)</string>
+    <string name="estimate_not_official_payslip">Schätzung, keine offizielle Lohnabrechnung.</string>
+    <string name="based_on_payslip_not_official">Auf Basis deiner eingegebenen Abrechnungsdaten. Keine offizielle Lohnabrechnung.</string>
+    <string name="footer_basis_format">Grundlage: Steuerklasse %1$s, %2$s, %3$s, Kinder %4$d, %5$s Krankenversicherung</string>
+    <string name="church_yes">Kirchensteuer ja</string>
+    <string name="church_no">Kirchensteuer nein</string>
+    <string name="statutory_insurance">gesetzliche</string>
+    <string name="private_insurance">private</string>
+
     <!-- Day & Hours Dialogs -->
     <string name="add_hours_for">Stunden hinzufügen für %1$s</string>
     <string name="hours_for">Stunden für %1$s</string>
@@ -176,7 +198,7 @@
 
     <!-- PDF & Warnings -->
     <string name="simple_summary">Einfache Übersicht</string>
-    <string name="advanced_summary">Ausführliche Übersicht</string>
+    <string name="advanced_summary">Advanced Summary</string>
     <string name="employee">Arbeitnehmer</string>
     <string name="employer">Arbeitgeber</string>
     <string name="month">Monat</string>
