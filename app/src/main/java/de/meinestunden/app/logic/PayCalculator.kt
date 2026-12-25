@@ -2,6 +2,9 @@ package de.meinestunden.app.logic
 
 import de.meinestunden.app.data.JobEntity
 import de.meinestunden.app.data.UserSettings
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
@@ -235,6 +238,7 @@ object PayCalculator {
     }
 
     fun formatEuro(cents: Int): String {
-        return String.format(java.util.Locale.GERMANY, "%.2f €", cents / 100.0)
+        val formatter = DecimalFormat("#,##0.00 €", DecimalFormatSymbols(Locale.GERMANY))
+        return formatter.format(cents / 100.0)
     }
 }

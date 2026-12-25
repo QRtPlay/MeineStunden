@@ -73,7 +73,7 @@ object PdfExporter {
         val isPrivate = healthInsuranceType == "PRIVATE"
 
         val pdfDocument = PdfDocument()
-        val rowsPerPage = 12
+        val rowsPerPage = 10
         val validEntries = entries.filter { HoursCalculator.countsAsWorked(it) && !it.planned }
         val totalPages = if (validEntries.isEmpty()) 1 else (validEntries.size + rowsPerPage - 1) / rowsPerPage
         val actualTotalPages = maxOf(1, totalPages)
@@ -112,7 +112,6 @@ object PdfExporter {
             }
 
             var y = 35f
-            // Title block
             val titleText = if (figures.fromPayslip) locContext.getString(R.string.payslip_title) else locContext.getString(R.string.estimated_payslip_title)
             canvas.drawText("$titleText - $monthName ${yearMonth.year}", 40f, y, titlePaint)
             y += 18f
@@ -121,20 +120,24 @@ object PdfExporter {
                 y += 16f
             }
 
-            // Header block: Employee & Employer details
             if (!userName.isNullOrBlank()) {
                 canvas.drawText(locContext.getString(R.string.employee_label, userName), 40f, y, paint)
                 y += 16f
             }
             if (!dateOfBirth.isNullOrBlank()) {
-                canvas.drawText(locContext.getString(R.string.dob_label, dateOfBirth), 40f, y, paint)
+                val formattedDob = try {
+                    LocalDate.parse(dateOfBirth).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+                } catch (e: Exception) {
+                    dateOfBirth
+                }
+                canvas.drawText(locContext.getString(R.string.dob_header_label, formattedDob), 40f, y, paint)
                 y += 16f
             }
             canvas.drawText(locContext.getString(R.string.employer_label, job.name), 40f, y, paint)
             y += 16f
             canvas.drawText(locContext.getString(R.string.job_type_label, jobTypeLocalized(job.type, locContext)), 40f, y, paint)
             y += 16f
-            canvas.drawText(locContext.getString(R.string.tax_class_label, taxClass) + " (${romanTaxClass(taxClass)})", 40f, y, paint)
+            canvas.drawText(locContext.getString(R.string.tax_class_header_label, romanTaxClass(taxClass)), 40f, y, paint)
             y += 16f
             val churchStr = if (churchMember) locContext.getString(R.string.church_tax_yes) else locContext.getString(R.string.church_tax_no)
             canvas.drawText(churchStr, 40f, y, paint)
@@ -144,9 +147,7 @@ object PdfExporter {
             }
             y += 20f
 
-            // If page 1, draw Hours & Earnings & Deductions
             if (pageIndex == 1) {
-                // Hours block
                 val prevMonthName = if (yearMonth.monthValue == 1) "December" else yearMonth.minusMonths(1).month.getDisplayName(TextStyle.FULL, locale)
                 val carryInLabel = if (figures.carriedInMinutes != 0 && yearMonth == YearMonth.of(2026, 1)) locContext.getString(R.string.opening_balance) else locContext.getString(R.string.carry_in_from, prevMonthName)
                 val nextMonthName = yearMonth.plusMonths(1).month.getDisplayName(TextStyle.FULL, locale)
@@ -217,7 +218,6 @@ object PdfExporter {
                     canvas.drawText(locContext.getString(R.string.no_deductions_entered), 50f, y, paint)
                     y += 16f
                 } else if (!figures.fromPayslip) {
-                    // Estimate mode
                     val estTax = figures.estimate.wageTaxCents
                     val estSoli = figures.estimate.soliCents
                     val estChurch = figures.estimate.churchTaxCents
@@ -243,7 +243,6 @@ object PdfExporter {
                         if (!job.miniJobPensionOptOut && estPension > 0) drawTypedLine(locContext.getString(R.string.pension_insurance), estPension)
                     }
                 } else {
-                    // From payslip mode: only typed lines
                     payslip?.wageTaxCents?.let { drawTypedLine(locContext.getString(R.string.wage_tax), it) }
                     payslip?.soliCents?.let { drawTypedLine(locContext.getString(R.string.soli_surcharge), it) }
                     payslip?.churchTaxCents?.let { drawTypedLine(locContext.getString(R.string.church_tax), it) }
@@ -259,14 +258,14 @@ object PdfExporter {
 
                 canvas.drawText(locContext.getString(R.string.total_deductions), 40f, y, boldPaint)
                 canvas.drawText(PayCalculator.formatEuro(figures.deductionsCents), 450f, y, boldRightPaint)
-                y += 22f
+                y += 24f
 
-                // Result block (Net pay framed)
+                // Result block (Net pay framed with at least 16 pt space below)
                 val netBoxRect = RectF(40f, y, 460f, y + 36f)
                 canvas.drawRect(netBoxRect, borderPaint)
                 canvas.drawText(locContext.getString(R.string.net_pay), 50f, y + 23f, netPaint)
                 canvas.drawText(PayCalculator.formatEuro(figures.netCents), 445f, y + 23f, netRightPaint)
-                y += 45f
+                y += 36f + 20f // at least 16 pt space below net box
             }
 
             // Table of entries below
@@ -285,7 +284,17 @@ object PdfExporter {
                 val dateStr = date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
                 val dayOfWeek = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
                 val worked = HoursCalculator.entryMinutes(e)
-                val hoursStr = HoursCalculator.formatHm(worked)
+                val hoursStr = if (e.dayType == "WORK") {
+                    HoursCalculator.formatHm(worked)
+                } else {
+                    val typeLabel = when (e.dayType) {
+                        "SICK" -> locContext.getString(R.string.pdf_type_sick)
+                        "VACATION" -> locContext.getString(R.string.pdf_type_vacation)
+                        "PUBLIC_HOLIDAY" -> locContext.getString(R.string.pdf_type_holiday)
+                        else -> ""
+                    }
+                    "${HoursCalculator.formatHm(worked)} $typeLabel"
+                }
 
                 canvas.drawText(dateStr, 40f, y, paint)
                 canvas.drawText(dayOfWeek, 140f, y, paint)
@@ -293,7 +302,6 @@ object PdfExporter {
                 y += 18f
             }
 
-            // Footer on last page
             if (pageIndex == actualTotalPages) {
                 y = maxOf(y + 10f, 740f)
                 canvas.drawLine(40f, y, 460f, y, paint)
@@ -336,7 +344,7 @@ object PdfExporter {
         val validEntries = entries.filter { HoursCalculator.countsAsWorked(it) && !it.planned }
 
         val pdfDocument = PdfDocument()
-        val rowsPerPage = 20
+        val rowsPerPage = 16
         val totalPages = if (validEntries.isEmpty()) 1 else (validEntries.size + rowsPerPage - 1) / rowsPerPage
         val actualTotalPages = maxOf(1, totalPages)
 
@@ -392,11 +400,17 @@ object PdfExporter {
 
             for (e in pageEntries) {
                 val dateStr = LocalDate.ofEpochDay(e.date).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
-                val startStr = e.startMinute?.let { HoursCalculator.formatHm(it) } ?: "-"
-                val endStr = e.endMinute?.let { HoursCalculator.formatHm(it) } ?: "-"
-                val breakStr = "${e.breakMinutes}m"
+                val startStr = if (e.dayType == "WORK") e.startMinute?.let { HoursCalculator.formatHm(it) } ?: "-" else "-"
+                val endStr = if (e.dayType == "WORK") e.endMinute?.let { HoursCalculator.formatHm(it) } ?: "-" else "-"
+                val breakStr = if (e.dayType == "WORK") "${e.breakMinutes}m" else "-"
                 val worked = HoursCalculator.entryMinutes(e)
-                val hoursStr = HoursCalculator.formatHm(worked)
+                val typeLabel = when (e.dayType) {
+                    "SICK" -> locContext.getString(R.string.pdf_type_sick)
+                    "VACATION" -> locContext.getString(R.string.pdf_type_vacation)
+                    "PUBLIC_HOLIDAY" -> locContext.getString(R.string.pdf_type_holiday)
+                    else -> ""
+                }
+                val hoursStr = if (e.dayType == "WORK") HoursCalculator.formatHm(worked) else "${HoursCalculator.formatHm(worked)} $typeLabel"
 
                 canvas.drawText(dateStr, 30f, y, paint)
                 canvas.drawText(startStr, 110f, y, paint)
@@ -410,28 +424,20 @@ object PdfExporter {
             canvas.drawLine(30f, y, 565f, y, paint)
             y += 20f
 
-            // If last page, draw summary block
+            // If last page, draw Timesheet Summary Block (Part A)
             if (pageIndex == actualTotalPages) {
-                // Prominent boxed line: Total hours month
-                val totalMonthText = locContext.getString(R.string.total_hours_month_format, monthName, yearMonth.year, HoursCalculator.formatHm(figures.hoursMinutes))
-                val boxRect = RectF(30f, y, 565f, y + 32f)
-                canvas.drawRect(boxRect, borderPaint)
-                canvas.drawText(totalMonthText, 45f, y + 21f, boldBoxPaint)
-                y += 42f
+                // 1. Hours month
+                val hoursMonthStr = locContext.getString(R.string.hours_month_label, monthName, yearMonth.year, "${HoursCalculator.formatHm(figures.hoursMinutes)} h")
+                canvas.drawText(hoursMonthStr, 30f, y, paint)
+                y += 18f
 
-                val prevMonthName = if (yearMonth.monthValue == 1) {
-                    "December"
-                } else {
-                    yearMonth.minusMonths(1).month.getDisplayName(TextStyle.FULL, locale)
-                }
+                // 2. Carry-in
+                val prevMonthName = if (yearMonth.monthValue == 1) "December" else yearMonth.minusMonths(1).month.getDisplayName(TextStyle.FULL, locale)
                 val carryInLabel = if (figures.carriedInMinutes != 0 && yearMonth == YearMonth.of(2026, 1)) {
                     locContext.getString(R.string.opening_balance)
                 } else {
                     locContext.getString(R.string.carry_in_from, prevMonthName)
                 }
-                val nextMonthName = yearMonth.plusMonths(1).month.getDisplayName(TextStyle.FULL, locale)
-                val carryOutLabel = locContext.getString(R.string.carry_out_to, nextMonthName)
-
                 val carryInColor = when {
                     figures.carriedInMinutes > 0 -> Color.rgb(21, 128, 61)
                     figures.carriedInMinutes < 0 -> Color.rgb(185, 28, 28)
@@ -440,13 +446,47 @@ object PdfExporter {
                 canvas.drawText("$carryInLabel: ${HoursCalculator.formatSignedHm(figures.carriedInMinutes)} h", 30f, y, Paint(paint).apply { color = carryInColor })
                 y += 18f
 
-                canvas.drawText(locContext.getString(R.string.total_incl_carry_in, HoursCalculator.formatHm(figures.totalMinutes)), 30f, y, paint)
-                y += 18f
+                // 3. Thin separator line
+                canvas.drawLine(30f, y, 565f, y, Paint(paint).apply { strokeWidth = 0.5f; color = Color.GRAY })
+                y += 8f
 
+                // 4. Boxed total hours incl. carry-in (BOLD, larger font, 1.5 pt black border, 8 pt padding, full text width 30f to 565f)
+                val totalInclText = locContext.getString(R.string.total_hours_incl_carry_in_label, "${HoursCalculator.formatHm(figures.totalMinutes)} h")
+                val boxHeight = 32f
+                val boxRect = RectF(30f, y, 565f, y + boxHeight)
+                canvas.drawRect(boxRect, borderPaint)
+                canvas.drawText(totalInclText, 42f, y + 21f, boldBoxPaint)
+                y += boxHeight + 6f
+
+                // 5. of which sick/vacation/holiday lines if any
+                val sickEntries = entries.filter { it.dayType == "SICK" }
+                val vacationEntries = entries.filter { it.dayType == "VACATION" }
+                val holidayEntries = entries.filter { it.dayType == "PUBLIC_HOLIDAY" }
+
+                fun drawOfWhich(list: List<DayEntryEntity>, templateResId: Int) {
+                    if (list.isNotEmpty()) {
+                        val totalMins = list.sumOf { HoursCalculator.entryMinutes(it) }
+                        val count = list.size
+                        val dayWord = if (count == 1) locContext.getString(R.string.day_singular) else locContext.getString(R.string.day_plural)
+                        val line = locContext.getString(templateResId, "${HoursCalculator.formatHm(totalMins)} h", count, dayWord)
+                        canvas.drawText(line, 30f, y, Paint(paint).apply { color = Color.DKGRAY; textSize = 10f })
+                        y += 16f
+                    }
+                }
+                drawOfWhich(sickEntries, R.string.of_which_sick)
+                drawOfWhich(vacationEntries, R.string.of_which_vacation)
+                drawOfWhich(holidayEntries, R.string.of_which_holiday)
+
+                y += 4f
+
+                // 6. Paid hours
                 val paidStr = if (figures.paidMinutes > 0) "${HoursCalculator.formatHm(figures.paidMinutes)} h" else locContext.getString(R.string.not_entered_zero)
                 canvas.drawText(locContext.getString(R.string.paid_hours_label, paidStr), 30f, y, paint)
                 y += 18f
 
+                // 7. Carry-out
+                val nextMonthName = yearMonth.plusMonths(1).month.getDisplayName(TextStyle.FULL, locale)
+                val carryOutLabel = locContext.getString(R.string.carry_out_to, nextMonthName)
                 val carryOutColor = when {
                     figures.unpaidMinutes > 0 -> Color.rgb(21, 128, 61)
                     figures.unpaidMinutes < 0 -> Color.rgb(185, 28, 28)
@@ -455,7 +495,6 @@ object PdfExporter {
                 canvas.drawText("$carryOutLabel: ${HoursCalculator.formatSignedHm(figures.unpaidMinutes)} h", 30f, y, Paint(paint).apply { color = carryOutColor })
             }
 
-            // Page numbers if > 1 page
             if (actualTotalPages > 1) {
                 canvas.drawText("$pageIndex/$actualTotalPages", 530f, 810f, paint)
             }

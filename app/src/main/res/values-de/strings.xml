@@ -76,9 +76,13 @@
     <string name="simple_summary_title">Gehaltsabrechnung-Übersicht</string>
     <string name="total_hours_month_format">Gesamtstunden %1$s %2$d: %3$s Std.</string>
     <string name="total_incl_carry_in">Gesamt inkl. Übertrag: %1$s Std.</string>
+    <string name="total_hours_incl_carry_in_label">Gesamtstunden inkl. Übertrag: %1$s</string>
+    <string name="hours_month_label">Stunden %1$s %2$d: %3$s</string>
     <string name="employee_label">Arbeitnehmer: %1$s</string>
     <string name="employer_label">Arbeitgeber: %1$s</string>
     <string name="tax_class_label">Steuerklasse: %1$d</string>
+    <string name="dob_header_label">Geburtsdatum: %1$s</string>
+    <string name="tax_class_header_label">Steuerklasse: %1$s</string>
     <string name="month_label">Monat: %1$s</string>
     <string name="date_col">Datum</string>
     <string name="day_col">Tag</string>

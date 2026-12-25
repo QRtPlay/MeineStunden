@@ -93,4 +93,14 @@ class PayCalculatorTest {
         assertEquals(0, estimate.careCents)
         assertEquals(0, estimate.unemploymentCents)
     }
+
+    @Test
+    fun testFormatEuro() {
+        assertEquals("0,00 €", PayCalculator.formatEuro(0))
+        assertEquals("0,05 €", PayCalculator.formatEuro(5))
+        assertEquals("999,99 €", PayCalculator.formatEuro(99999))
+        assertEquals("1.120,00 €", PayCalculator.formatEuro(112000))
+        assertEquals("12.345,67 €", PayCalculator.formatEuro(1234567))
+        assertEquals("-170,14 €", PayCalculator.formatEuro(-17014))
+    }
 }

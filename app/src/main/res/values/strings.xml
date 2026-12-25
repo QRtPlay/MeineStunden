@@ -75,9 +75,13 @@
     <string name="simple_summary_title">Payslip Summary</string>
     <string name="total_hours_month_format">Total hours %1$s %2$d: %3$s h</string>
     <string name="total_incl_carry_in">Total incl. carry-in: %1$s h</string>
+    <string name="total_hours_incl_carry_in_label">Total hours incl. carry-in: %1$s</string>
+    <string name="hours_month_label">Hours %1$s %2$d: %3$s</string>
     <string name="employee_label">Employee: %1$s</string>
     <string name="employer_label">Employer: %1$s</string>
     <string name="tax_class_label">Tax Class: %1$d</string>
+    <string name="dob_header_label">Date of birth: %1$s</string>
+    <string name="tax_class_header_label">Tax class: %1$s</string>
     <string name="month_label">Month: %1$s</string>
     <string name="date_col">Date</string>
     <string name="day_col">Day</string>
