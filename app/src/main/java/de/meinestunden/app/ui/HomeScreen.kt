@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -158,7 +160,7 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
             }
         }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier.padding(padding).fillMaxSize()
         ) {
             if (jobsWithFigures.isEmpty() && !showArchived) {
@@ -172,8 +174,8 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(jobsWithFigures, key = { it.job.id }) { item ->
@@ -251,14 +253,24 @@ fun HomeScreen(viewModel: HomeViewModel, onJobClick: (Long) -> Unit) {
                 }
             }
 
-            // Show archived switch at the bottom
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            // Show archived switch at bottom left with padding, FAB at right without overlapping
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomStart)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(end = 150.dp)
+                    .navigationBarsPadding()
             ) {
-                Text(stringResource(R.string.show_archived), style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = showArchived, onCheckedChange = { viewModel.setShowArchived(it) })
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(stringResource(R.string.show_archived), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = showArchived, onCheckedChange = { viewModel.setShowArchived(it) })
+                }
             }
         }
     }
@@ -711,8 +723,13 @@ fun PersonalDataScreen(onBack: () -> Unit) {
                 enabled = false,
                 modifier = Modifier.fillMaxWidth()
             )
+            val formattedDob = try {
+                LocalDate.parse(dobInput).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+            } catch (e: Exception) {
+                dobInput
+            }
             OutlinedTextField(
-                value = dobInput,
+                value = formattedDob,
                 onValueChange = { },
                 label = { Text(stringResource(R.string.date_of_birth)) },
                 singleLine = true,
@@ -1601,8 +1618,8 @@ fun CustomShiftsScreen(onBack: () -> Unit) {
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
-                                val startStr = HoursCalculator.formatHm(shift.startMinute)
-                                val endStr = HoursCalculator.formatHm(shift.endMinute)
+                                val startStr = formatClockTime(shift.startMinute)
+                                val endStr = formatClockTime(shift.endMinute)
                                 val summaryText = if (shift.breakMinutes > 0) {
                                     stringResource(R.string.shift_summary_format, startStr, endStr, shift.breakMinutes)
                                 } else {
@@ -1743,51 +1760,28 @@ fun CustomShiftDialog(
                     Text(text = err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showStartWheel = true }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
-                        value = HoursCalculator.formatHm(startMin),
-                        onValueChange = {},
-                        label = { Text(stringResource(R.string.start_time_label)) },
-                        readOnly = true,
-                        enabled = false,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    TimeTile(
+                        label = stringResource(R.string.start_time_label),
+                        value = formatClockTime(startMin),
+                        onClick = { showStartWheel = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TimeTile(
+                        label = stringResource(R.string.end_time_label),
+                        value = formatClockTime(endMin),
+                        onClick = { showEndWheel = true },
+                        modifier = Modifier.weight(1f)
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showEndWheel = true }
-                ) {
-                    OutlinedTextField(
-                        value = HoursCalculator.formatHm(endMin),
-                        onValueChange = {},
-                        label = { Text(stringResource(R.string.end_time_label)) },
-                        readOnly = true,
-                        enabled = false,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showBreakWheel = true }
-                ) {
-                    OutlinedTextField(
-                        value = stringResource(R.string.break_minute_unit, breakMins),
-                        onValueChange = {},
-                        label = { Text(stringResource(R.string.break_minutes)) },
-                        readOnly = true,
-                        enabled = false,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                TimeTile(
+                    label = stringResource(R.string.break_minutes),
+                    value = stringResource(R.string.break_minute_unit, breakMins),
+                    onClick = { showBreakWheel = true }
+                )
 
                 val workedMins = HoursCalculator.workedMinutes(startMin, endMin, breakMins)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

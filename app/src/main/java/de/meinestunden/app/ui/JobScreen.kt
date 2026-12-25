@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import de.meinestunden.app.R
 import de.meinestunden.app.data.AppDatabase
+import de.meinestunden.app.data.CustomShiftEntity
 import de.meinestunden.app.data.DayEntryEntity
 import de.meinestunden.app.data.JobEntity
 import de.meinestunden.app.data.MonthPayslipEntity
@@ -76,16 +77,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
-
-fun parseTimeMinutes(text: String): Int? {
-    val clean = text.trim()
-    val parts = if (clean.contains(":")) clean.split(":") else listOf(clean, "0")
-    if (parts.size != 2) return null
-    val h = parts[0].toIntOrNull() ?: return null
-    val m = parts[1].toIntOrNull() ?: return null
-    if (h !in 0..23 || m !in 0..59) return null
-    return h * 60 + m
-}
 
 fun parseDecimalMinutes(text: String): Int? {
     val value = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
@@ -171,6 +162,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
     val entries by viewModel.entries.collectAsState()
     val figures by viewModel.monthFigures.collectAsState()
     val payslip by viewModel.monthPayslip.collectAsState()
+    val customShifts by db.customShiftDao().observeAll().collectAsState(initial = emptyList())
 
     var userProfile by remember { mutableStateOf<UserProfileEntity?>(null) }
     LaunchedEffect(Unit) {
@@ -355,6 +347,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
         AddEntryDialog(
             defaultDate = selectedDateForEntry!!,
             job = job,
+            customShifts = customShifts,
             onDismiss = {
                 selectedDateForEntry = null
                 entryToEditState = null
@@ -646,6 +639,7 @@ fun MonthCalendarView(
 fun AddEntryDialog(
     defaultDate: LocalDate,
     job: JobEntity?,
+    customShifts: List<CustomShiftEntity>,
     onDismiss: () -> Unit,
     onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String) -> Unit,
     entryToEdit: DayEntryEntity? = null
@@ -655,6 +649,7 @@ fun AddEntryDialog(
     var endMin by remember { mutableStateOf(entryToEdit?.endMinute ?: 1020) }  // 17:00 default
     var breakMins by remember { mutableStateOf(entryToEdit?.breakMinutes ?: 0) }
     var dayType by remember { mutableStateOf(entryToEdit?.dayType ?: "WORK") }
+    var selectedShift by remember { mutableStateOf<CustomShiftEntity?>(null) }
 
     val defaultCredited = if (entryToEdit != null) {
         entryToEdit.creditedMinutes ?: 0
@@ -678,70 +673,95 @@ fun AddEntryDialog(
     val startLabel = stringResource(R.string.start_time_label)
     val endLabel = stringResource(R.string.end_time_label)
     val creditedLabel = stringResource(R.string.credited_hours_optional)
+    val titleDateStr = date.format(DateTimeFormatter.ofPattern("EEE, dd.MM.yyyy", Locale.getDefault()))
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_hours_for, date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))) },
+        title = { Text(stringResource(R.string.add_hours_for, titleDateStr)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (dayType == "WORK" && customShifts.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        customShifts.forEach { shift ->
+                            val isSelected = selectedShift?.id == shift.id
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    if (isSelected) {
+                                        selectedShift = null
+                                    } else {
+                                        selectedShift = shift
+                                        startMin = shift.startMinute
+                                        endMin = shift.endMinute
+                                        breakMins = shift.breakMinutes
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.chip_shift_format, shift.name, formatClockTime(shift.startMinute), formatClockTime(shift.endMinute))) }
+                            )
+                        }
+                    }
+                } else if (dayType == "WORK" && customShifts.isEmpty()) {
+                    Text(stringResource(R.string.create_shifts_in_settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                }
+
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     FilterChip(selected = dayType == "WORK", onClick = { dayType = "WORK" }, label = { Text(stringResource(R.string.day_type_work)) })
-                    FilterChip(selected = dayType == "VACATION", onClick = { dayType = "VACATION" }, label = { Text(stringResource(R.string.day_type_vacation)) })
-                    FilterChip(selected = dayType == "SICK", onClick = { dayType = "SICK" }, label = { Text(stringResource(R.string.day_type_sick)) })
-                    FilterChip(selected = dayType == "PUBLIC_HOLIDAY", onClick = { dayType = "PUBLIC_HOLIDAY" }, label = { Text(stringResource(R.string.day_type_holiday)) })
+                    FilterChip(selected = dayType == "VACATION", onClick = {
+                        dayType = "VACATION"
+                        selectedShift = null
+                    }, label = { Text(stringResource(R.string.day_type_vacation)) })
+                    FilterChip(selected = dayType == "SICK", onClick = {
+                        dayType = "SICK"
+                        selectedShift = null
+                    }, label = { Text(stringResource(R.string.day_type_sick)) })
+                    FilterChip(selected = dayType == "PUBLIC_HOLIDAY", onClick = {
+                        dayType = "PUBLIC_HOLIDAY"
+                        selectedShift = null
+                    }, label = { Text(stringResource(R.string.day_type_holiday)) })
                 }
+
                 if (dayType == "WORK") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showStartWheel = true }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutlinedTextField(
-                            value = HoursCalculator.formatHm(startMin),
-                            onValueChange = {},
-                            label = { Text(stringResource(R.string.start_time_label)) },
-                            readOnly = true,
-                            enabled = false,
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        TimeTile(
+                            label = stringResource(R.string.start_time_label),
+                            value = formatClockTime(startMin),
+                            onClick = {
+                                selectedShift = null
+                                showStartWheel = true
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        TimeTile(
+                            label = stringResource(R.string.end_time_label),
+                            value = formatClockTime(endMin),
+                            onClick = {
+                                selectedShift = null
+                                showEndWheel = true
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showEndWheel = true }
-                    ) {
-                        OutlinedTextField(
-                            value = HoursCalculator.formatHm(endMin),
-                            onValueChange = {},
-                            label = { Text(stringResource(R.string.end_time_label)) },
-                            readOnly = true,
-                            enabled = false,
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showBreakWheel = true }
-                    ) {
-                        OutlinedTextField(
-                            value = stringResource(R.string.break_minute_unit, breakMins),
-                            onValueChange = {},
-                            label = { Text(stringResource(R.string.break_minutes)) },
-                            readOnly = true,
-                            enabled = false,
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    TimeTile(
+                        label = stringResource(R.string.break_minutes),
+                        value = stringResource(R.string.break_minute_unit, breakMins),
+                        onClick = {
+                            selectedShift = null
+                            showBreakWheel = true
+                        }
+                    )
 
                     val workedMins = HoursCalculator.workedMinutes(startMin, endMin, breakMins)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -759,21 +779,11 @@ fun AddEntryDialog(
                         }
                     }
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showCreditedWheel = true }
-                    ) {
-                        OutlinedTextField(
-                            value = HoursCalculator.formatHm(creditedMin),
-                            onValueChange = {},
-                            label = { Text(stringResource(R.string.credited_hours_optional)) },
-                            readOnly = true,
-                            enabled = false,
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    TimeTile(
+                        label = stringResource(R.string.credited_hours_optional),
+                        value = HoursCalculator.formatHm(creditedMin),
+                        onClick = { showCreditedWheel = true }
+                    )
                     val helperText = when (dayType) {
                         "SICK" -> stringResource(R.string.credited_hours_helper_sick)
                         "VACATION" -> stringResource(R.string.credited_hours_helper_vacation)
@@ -895,9 +905,7 @@ fun DayDetailDialog(
                             val entryMins = HoursCalculator.rawEntryMinutes(entry)
 
                             val timeStr = if (entry.startMinute != null && entry.endMinute != null) {
-                                val sH = entry.startMinute / 60; val sM = entry.startMinute % 60
-                                val eH = entry.endMinute / 60; val eM = entry.endMinute % 60
-                                String.format(Locale.GERMANY, "%02d:%02d - %02d:%02d", sH, sM, eH, eM)
+                                "${formatClockTime(entry.startMinute)} - ${formatClockTime(entry.endMinute)}"
                             } else if (entry.dayType != "WORK") {
                                 if (entryMins > 0) HoursCalculator.formatHm(entryMins) else ""
                             } else {
