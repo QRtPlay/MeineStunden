@@ -204,6 +204,26 @@
     <string name="no_backup_yet">Noch kein Backup</string>
     <string name="system_default">Systemstandard</string>
 
+    <!-- Custom Shifts -->
+    <string name="row_custom_shifts">Eigene Schichten</string>
+    <string name="row_custom_shifts_sub_count">%1$d Schichten</string>
+    <string name="row_custom_shifts_sub_count_one">1 Schicht</string>
+    <string name="row_custom_shifts_sub_empty">Noch keine Schichten</string>
+    <string name="custom_shifts_screen_title">Eigene Schichten</string>
+    <string name="add_custom_shift">Eigene Schicht hinzufügen</string>
+    <string name="edit_custom_shift">Eigene Schicht bearbeiten</string>
+    <string name="no_custom_shifts_yet">Noch keine eigenen Schichten vorhanden. Tippe auf Hinzufügen, um eine zu erstellen.</string>
+    <string name="shift_name">Schichtname</string>
+    <string name="shift_name_empty_error">Name darf nicht leer sein.</string>
+    <string name="shift_name_too_long_error">Name darf höchstens 30 Zeichen lang sein.</string>
+    <string name="shift_name_duplicate_error">Eine Schicht mit diesem Namen existiert bereits.</string>
+    <string name="delete_shift_confirm">Schicht \'%1$s\' löschen? Bereits gespeicherte Stunden bleiben unverändert.</string>
+    <string name="max_shifts_reached">Maximum 20 Schichten.</string>
+    <string name="create_shifts_in_settings">Eigene Schichten in den Einstellungen erstellen.</string>
+    <string name="shift_summary_format">%1$s - %2$s, Pause %3$d Min.</string>
+    <string name="shift_summary_format_no_break">%1$s - %2$s</string>
+    <string name="chip_shift_format">%1$s %2$s-%3$s</string>
+
     <!-- PDF & Warnings -->
     <string name="employee">Arbeitnehmer</string>
     <string name="employer">Arbeitgeber</string>

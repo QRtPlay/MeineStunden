@@ -27,6 +27,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -39,6 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,13 +60,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -73,6 +80,7 @@ import de.meinestunden.app.data.AppDatabase
 import de.meinestunden.app.data.BackupFrequency
 import de.meinestunden.app.data.BackupManager
 import de.meinestunden.app.data.BackupWorker
+import de.meinestunden.app.data.CustomShiftEntity
 import de.meinestunden.app.data.JobEntity
 import de.meinestunden.app.data.UserProfileEntity
 import de.meinestunden.app.data.UserSettings
@@ -424,6 +432,7 @@ sealed class SettingsRoute {
     object About : SettingsRoute()
     object Help : SettingsRoute()
     object Contact : SettingsRoute()
+    object CustomShifts : SettingsRoute()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -451,6 +460,7 @@ fun FullSettingsScreen(onDismiss: () -> Unit) {
         SettingsRoute.About -> AboutScreen(onBack = { route = SettingsRoute.Main })
         SettingsRoute.Help -> HelpScreen(onBack = { route = SettingsRoute.Main })
         SettingsRoute.Contact -> ContactScreen(onBack = { route = SettingsRoute.Main })
+        SettingsRoute.CustomShifts -> CustomShiftsScreen(onBack = { route = SettingsRoute.Main })
     }
 }
 
@@ -458,6 +468,7 @@ fun FullSettingsScreen(onDismiss: () -> Unit) {
 @Composable
 fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    val db = remember { AppDatabase.getInstance(context) }
     val settingsRepo = remember { UserSettingsRepository(context) }
     val settings by settingsRepo.settingsFlow.collectAsState(initial = UserSettings())
 
@@ -546,6 +557,18 @@ fun SettingsMainList(onNavigate: (SettingsRoute) -> Unit, onBack: () -> Unit) {
 
             // APP SECTION
             SettingsSectionHeader(text = stringResource(R.string.section_app))
+            val customShiftsState by db.customShiftDao().observeAll().collectAsState(initial = emptyList())
+            val customShiftsCountSub = when {
+                customShiftsState.isEmpty() -> stringResource(R.string.row_custom_shifts_sub_empty)
+                customShiftsState.size == 1 -> stringResource(R.string.row_custom_shifts_sub_count_one)
+                else -> stringResource(R.string.row_custom_shifts_sub_count, customShiftsState.size)
+            }
+            SettingsRow(
+                icon = painterResource(R.drawable.ic_clock),
+                title = stringResource(R.string.row_custom_shifts),
+                subtitle = customShiftsCountSub,
+                onClick = { onNavigate(SettingsRoute.CustomShifts) }
+            )
             SettingsRow(
                 icon = painterResource(R.drawable.ic_globe),
                 title = stringResource(R.string.row_language),
@@ -1487,4 +1510,365 @@ private fun AddJobDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CustomShiftsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val db = remember { AppDatabase.getInstance(context) }
+    val shifts by db.customShiftDao().observeAll().collectAsState(initial = emptyList())
+    val coroutineScope = rememberCoroutineScope()
+
+    var showAddEditDialog by remember { mutableStateOf(false) }
+    var shiftToEdit by remember { mutableStateOf<CustomShiftEntity?>(null) }
+    var shiftToDelete by remember { mutableStateOf<CustomShiftEntity?>(null) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.custom_shifts_screen_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            val maxReached = shifts.size >= 20
+            Column(horizontalAlignment = Alignment.End) {
+                if (maxReached) {
+                    Text(
+                        stringResource(R.string.max_shifts_reached),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                }
+                FloatingActionButton(
+                    onClick = {
+                        if (!maxReached) {
+                            shiftToEdit = null
+                            showAddEditDialog = true
+                        }
+                    },
+                    containerColor = if (maxReached) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_custom_shift))
+                }
+            }
+        }
+    ) { padding ->
+        if (shifts.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    stringResource(R.string.no_custom_shifts_yet),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(shifts) { shift ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = shift.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                val startStr = HoursCalculator.formatHm(shift.startMinute)
+                                val endStr = HoursCalculator.formatHm(shift.endMinute)
+                                val summaryText = if (shift.breakMinutes > 0) {
+                                    stringResource(R.string.shift_summary_format, startStr, endStr, shift.breakMinutes)
+                                } else {
+                                    stringResource(R.string.shift_summary_format_no_break, startStr, endStr)
+                                }
+                                Text(
+                                    text = summaryText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                IconButton(onClick = {
+                                    shiftToEdit = shift
+                                    showAddEditDialog = true
+                                }) {
+                                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                                }
+                                IconButton(onClick = {
+                                    shiftToDelete = shift
+                                }) {
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddEditDialog) {
+        CustomShiftDialog(
+            shiftToEdit = shiftToEdit,
+            onDismiss = { showAddEditDialog = false },
+            onSave = { name, startMin, endMin, breakMins ->
+                coroutineScope.launch(Dispatchers.IO) {
+                    val dao = db.customShiftDao()
+                    val existing = dao.getAll()
+                    if (shiftToEdit == null) {
+                        val newSortOrder = (existing.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                        dao.insert(
+                            CustomShiftEntity(
+                                name = name,
+                                startMinute = startMin,
+                                endMinute = endMin,
+                                breakMinutes = breakMins,
+                                sortOrder = newSortOrder
+                            )
+                        )
+                    } else {
+                        dao.update(
+                            shiftToEdit!!.copy(
+                                name = name,
+                                startMinute = startMin,
+                                endMinute = endMin,
+                                breakMinutes = breakMins
+                            )
+                        )
+                    }
+                }
+                showAddEditDialog = false
+            }
+        )
+    }
+
+    shiftToDelete?.let { shift ->
+        AlertDialog(
+            onDismissRequest = { shiftToDelete = null },
+            title = { Text(stringResource(R.string.delete)) },
+            text = { Text(stringResource(R.string.delete_shift_confirm, shift.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val s = shift
+                        shiftToDelete = null
+                        coroutineScope.launch(Dispatchers.IO) {
+                            db.customShiftDao().delete(s)
+                        }
+                    }
+                ) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { shiftToDelete = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CustomShiftDialog(
+    shiftToEdit: CustomShiftEntity?,
+    onDismiss: () -> Unit,
+    onSave: (String, Int, Int, Int) -> Unit
+) {
+    val context = LocalContext.current
+    val db = remember { AppDatabase.getInstance(context) }
+
+    var name by remember { mutableStateOf(shiftToEdit?.name ?: "") }
+    var startMin by remember { mutableStateOf(shiftToEdit?.startMinute ?: 540) }
+    var endMin by remember { mutableStateOf(shiftToEdit?.endMinute ?: 1020) }
+    var breakMins by remember { mutableStateOf(shiftToEdit?.breakMinutes ?: 0) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    var showStartWheel by remember { mutableStateOf(false) }
+    var showEndWheel by remember { mutableStateOf(false) }
+    var showBreakWheel by remember { mutableStateOf(false) }
+
+    val startLabel = stringResource(R.string.start_time_label)
+    val endLabel = stringResource(R.string.end_time_label)
+    val emptyErr = stringResource(R.string.shift_name_empty_error)
+    val tooLongErr = stringResource(R.string.shift_name_too_long_error)
+    val duplicateErr = stringResource(R.string.shift_name_duplicate_error)
+
+    val coroutineScope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (shiftToEdit == null) stringResource(R.string.add_custom_shift) else stringResource(R.string.edit_custom_shift)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        errorMessage = null
+                    },
+                    label = { Text(stringResource(R.string.shift_name)) },
+                    singleLine = true,
+                    isError = errorMessage != null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                errorMessage?.let { err ->
+                    Text(text = err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showStartWheel = true }
+                ) {
+                    OutlinedTextField(
+                        value = HoursCalculator.formatHm(startMin),
+                        onValueChange = {},
+                        label = { Text(stringResource(R.string.start_time_label)) },
+                        readOnly = true,
+                        enabled = false,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showEndWheel = true }
+                ) {
+                    OutlinedTextField(
+                        value = HoursCalculator.formatHm(endMin),
+                        onValueChange = {},
+                        label = { Text(stringResource(R.string.end_time_label)) },
+                        readOnly = true,
+                        enabled = false,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showBreakWheel = true }
+                ) {
+                    OutlinedTextField(
+                        value = stringResource(R.string.break_minute_unit, breakMins),
+                        onValueChange = {},
+                        label = { Text(stringResource(R.string.break_minutes)) },
+                        readOnly = true,
+                        enabled = false,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                val workedMins = HoursCalculator.workedMinutes(startMin, endMin, breakMins)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.worked_hours_live, "${HoursCalculator.formatHm(workedMins)} h"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (endMin < startMin) {
+                        Text(
+                            stringResource(R.string.ends_next_day),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val trimmed = name.trim()
+                    if (trimmed.isEmpty()) {
+                        errorMessage = emptyErr
+                        return@TextButton
+                    }
+                    if (trimmed.length > 30) {
+                        errorMessage = tooLongErr
+                        return@TextButton
+                    }
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val existing = db.customShiftDao().getAll()
+                        val isDuplicate = existing.any { it.name.equals(trimmed, ignoreCase = true) && it.id != (shiftToEdit?.id ?: 0L) }
+                        if (isDuplicate) {
+                            withContext(Dispatchers.Main) {
+                                errorMessage = duplicateErr
+                            }
+                        } else {
+                            withContext(Dispatchers.Main) {
+                                onSave(trimmed, startMin, endMin, breakMins)
+                            }
+                        }
+                    }
+                }
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+
+    if (showStartWheel) {
+        TimeWheelDialog(
+            initialMinutes = startMin,
+            title = startLabel,
+            onConfirm = {
+                startMin = it
+                showStartWheel = false
+            },
+            onDismiss = { showStartWheel = false }
+        )
+    }
+
+    if (showEndWheel) {
+        TimeWheelDialog(
+            initialMinutes = endMin,
+            title = endLabel,
+            onConfirm = {
+                endMin = it
+                showEndWheel = false
+            },
+            onDismiss = { showEndWheel = false }
+        )
+    }
+
+    if (showBreakWheel) {
+        BreakWheelDialog(
+            initialBreakMinutes = breakMins,
+            onConfirm = {
+                breakMins = it
+                showBreakWheel = false
+            },
+            onDismiss = { showBreakWheel = false }
+        )
+    }
 }

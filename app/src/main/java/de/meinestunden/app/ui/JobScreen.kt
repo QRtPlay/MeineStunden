@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -551,6 +553,11 @@ fun AddEntryDialog(
     onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String) -> Unit,
     entryToEdit: DayEntryEntity? = null
 ) {
+    val context = LocalContext.current
+    val db = remember { AppDatabase.getInstance(context) }
+    val customShifts by db.customShiftDao().observeAll().collectAsState(initial = emptyList())
+    var selectedShiftId by remember { mutableStateOf<Long?>(null) }
+
     var date by remember { mutableStateOf(defaultDate) }
     var startMin by remember { mutableStateOf(entryToEdit?.startMinute ?: 540) } // 09:00 default
     var endMin by remember { mutableStateOf(entryToEdit?.endMinute ?: 1020) }  // 17:00 default
@@ -581,6 +588,47 @@ fun AddEntryDialog(
                     FilterChip(selected = dayType == "SICK", onClick = { dayType = "SICK" }, label = { Text("Sick") })
                 }
                 if (dayType == "WORK") {
+                    if (customShifts.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.create_shifts_in_settings),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    } else {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        ) {
+                            items(customShifts) { shift ->
+                                val isSelected = (selectedShiftId == shift.id)
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        if (isSelected) {
+                                            selectedShiftId = null
+                                        } else {
+                                            selectedShiftId = shift.id
+                                            startMin = shift.startMinute
+                                            endMin = shift.endMinute
+                                            breakMins = shift.breakMinutes
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                R.string.chip_shift_format,
+                                                shift.name,
+                                                HoursCalculator.formatHm(shift.startMinute),
+                                                HoursCalculator.formatHm(shift.endMinute)
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -684,6 +732,7 @@ fun AddEntryDialog(
             title = startLabel,
             onConfirm = {
                 startMin = it
+                selectedShiftId = null
                 showStartWheel = false
             },
             onDismiss = { showStartWheel = false }
@@ -696,6 +745,7 @@ fun AddEntryDialog(
             title = endLabel,
             onConfirm = {
                 endMin = it
+                selectedShiftId = null
                 showEndWheel = false
             },
             onDismiss = { showEndWheel = false }
@@ -707,6 +757,7 @@ fun AddEntryDialog(
             initialBreakMinutes = breakMins,
             onConfirm = {
                 breakMins = it
+                selectedShiftId = null
                 showBreakWheel = false
             },
             onDismiss = { showBreakWheel = false }

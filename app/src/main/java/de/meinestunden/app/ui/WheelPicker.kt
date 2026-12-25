@@ -1,6 +1,7 @@
 package de.meinestunden.app.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,11 +29,27 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+
+fun centeredIndex(
+    viewportStartOffset: Int,
+    viewportEndOffset: Int,
+    visibleItems: List<androidx.compose.foundation.lazy.LazyListItemInfo>
+): Int? {
+    if (visibleItems.isEmpty()) return null
+    val viewportCenter = viewportStartOffset + (viewportEndOffset - viewportStartOffset) / 2
+    return visibleItems.minByOrNull { item ->
+        kotlin.math.abs((item.offset + item.size / 2) - viewportCenter)
+    }?.index
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -41,26 +59,27 @@ fun WheelPicker(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val itemHeight = 40.dp
-    val visibleItems = 5
+    val itemHeight = 48.dp
+    val visibleItemsCount = 5
+    val viewportHeight = itemHeight * visibleItemsCount
+    val contentPadding = (viewportHeight - itemHeight) / 2
+
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = (selectedIndex - visibleItems / 2).coerceAtLeast(0)
+        initialFirstVisibleItemIndex = selectedIndex.coerceAtLeast(0)
     )
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex in items.indices) {
+            listState.scrollToItem(selectedIndex, 0)
+        }
+    }
 
     val centralIndex by remember {
         derivedStateOf {
             val layoutInfo = listState.layoutInfo
-            val visibleItemsInfo = layoutInfo.visibleItemsInfo
-            if (visibleItemsInfo.isEmpty()) {
-                selectedIndex
-            } else {
-                val containerCenter = layoutInfo.viewportStartOffset + (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset) / 2
-                val closest = visibleItemsInfo.minByOrNull { item ->
-                    kotlin.math.abs((item.offset + item.size / 2) - containerCenter)
-                }
-                closest?.index ?: selectedIndex
-            }
+            centeredIndex(layoutInfo.viewportStartOffset, layoutInfo.viewportEndOffset, layoutInfo.visibleItemsInfo) ?: selectedIndex
         }
     }
 
@@ -72,14 +91,33 @@ fun WheelPicker(
 
     Box(
         modifier = modifier
-            .height(itemHeight * visibleItems)
+            .height(viewportHeight)
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
+                val barTop = size.height / 2 - itemHeight.toPx() / 2
+                drawRect(
+                    color = Color.LightGray.copy(alpha = 0.25f),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, barTop),
+                    size = androidx.compose.ui.geometry.Size(size.width, itemHeight.toPx())
+                )
+                drawLine(
+                    color = Color.Gray.copy(alpha = 0.5f),
+                    start = androidx.compose.ui.geometry.Offset(0f, barTop),
+                    end = androidx.compose.ui.geometry.Offset(size.width, barTop),
+                    strokeWidth = 1f
+                )
+                drawLine(
+                    color = Color.Gray.copy(alpha = 0.5f),
+                    start = androidx.compose.ui.geometry.Offset(0f, barTop + itemHeight.toPx()),
+                    end = androidx.compose.ui.geometry.Offset(size.width, barTop + itemHeight.toPx()),
+                    strokeWidth = 1f
+                )
+
                 val fadeBrush = Brush.verticalGradient(
                     0.0f to Color.Transparent,
-                    0.3f to Color.Black,
-                    0.7f to Color.Black,
+                    0.25f to Color.Black,
+                    0.75f to Color.Black,
                     1.0f to Color.Transparent
                 )
                 drawRect(brush = fadeBrush, blendMode = BlendMode.DstIn)
@@ -88,28 +126,41 @@ fun WheelPicker(
         LazyColumn(
             state = listState,
             flingBehavior = flingBehavior,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = contentPadding),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(visibleItems / 2) {
-                Box(modifier = Modifier.height(itemHeight))
-            }
             items(items.size) { index ->
+                val isSelected = index == centralIndex
+                val distance = kotlin.math.abs(index - (centralIndex.takeIf { it >= 0 } ?: selectedIndex))
+                val alpha = when (distance) {
+                    0 -> 1.0f
+                    1 -> 0.6f
+                    else -> 0.3f
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(itemHeight),
+                        .height(itemHeight)
+                        .clickable {
+                            coroutineScope.launch {
+                                listState.animateScrollToItem(index)
+                            }
+                        }
+                        .semantics {
+                            contentDescription = items[index]
+                            if (isSelected) {
+                                stateDescription = "selected"
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
-                    val isSelected = index == centralIndex
                     Text(
                         text = items[index],
                         style = if (isSelected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
                     )
                 }
-            }
-            items(visibleItems / 2) {
-                Box(modifier = Modifier.height(itemHeight))
             }
         }
     }
@@ -137,6 +188,15 @@ fun DateWheelDialog(
     val daysInMonth = YearMonth.of(currentYear, currentMonth).lengthOfMonth()
     val days = (1..daysInMonth).map { it.toString() }
     var selectedDayIndex by remember { mutableStateOf((initial.dayOfMonth - 1).coerceIn(0, daysInMonth - 1)) }
+
+    LaunchedEffect(currentYear, currentMonth) {
+        val maxDay = YearMonth.of(currentYear, currentMonth).lengthOfMonth()
+        if (selectedDayIndex >= maxDay) {
+            selectedDayIndex = maxDay - 1
+        }
+    }
+
+    val coroutineScope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -172,12 +232,15 @@ fun DateWheelDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val y = years[selectedYearIndex].toInt()
-                    val m = selectedMonthIndex + 1
-                    val d = (selectedDayIndex + 1).coerceIn(1, YearMonth.of(y, m).lengthOfMonth())
-                    val chosen = LocalDate.of(y, m, d)
-                    if (!chosen.isAfter(now)) {
-                        onConfirm(chosen)
+                    coroutineScope.launch {
+                        val y = years[selectedYearIndex].toInt()
+                        val m = selectedMonthIndex + 1
+                        val maxD = YearMonth.of(y, m).lengthOfMonth()
+                        val d = (selectedDayIndex + 1).coerceIn(1, maxD)
+                        val chosen = LocalDate.of(y, m, d)
+                        if (!chosen.isAfter(now)) {
+                            onConfirm(chosen)
+                        }
                     }
                 }
             ) {

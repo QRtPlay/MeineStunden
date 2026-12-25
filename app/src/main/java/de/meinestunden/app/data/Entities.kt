@@ -122,3 +122,13 @@ data class MonthPayslipEntity(
     @ColumnInfo(name = "unemployment_cents") val unemploymentCents: Int? = null,
     @ColumnInfo(name = "net_cents") val netCents: Int? = null
 )
+
+@Entity(tableName = "custom_shifts")
+data class CustomShiftEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "start_minute") val startMinute: Int,
+    @ColumnInfo(name = "end_minute") val endMinute: Int,
+    @ColumnInfo(name = "break_minutes") val breakMinutes: Int = 0,
+    @ColumnInfo(name = "sort_order") val sortOrder: Int = 0
+)

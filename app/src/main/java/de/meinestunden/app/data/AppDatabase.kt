@@ -58,9 +58,24 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     }
 }
 
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `custom_shifts` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `start_minute` INTEGER NOT NULL,
+                `end_minute` INTEGER NOT NULL,
+                `break_minutes` INTEGER NOT NULL,
+                `sort_order` INTEGER NOT NULL
+            )
+        """)
+    }
+}
+
 @Database(
-    entities = [JobEntity::class, UserProfileEntity::class, WageEntity::class, DayEntryEntity::class, MonthPaidEntity::class, MonthPayslipEntity::class],
-    version = 4,
+    entities = [JobEntity::class, UserProfileEntity::class, WageEntity::class, DayEntryEntity::class, MonthPaidEntity::class, MonthPayslipEntity::class, CustomShiftEntity::class],
+    version = 5,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -70,6 +85,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dayEntryDao(): DayEntryDao
     abstract fun monthPaidDao(): MonthPaidDao
     abstract fun monthPayslipDao(): MonthPayslipDao
+    abstract fun customShiftDao(): CustomShiftDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -80,7 +96,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "meinestunden.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
             }
 
         fun resetInstance() {

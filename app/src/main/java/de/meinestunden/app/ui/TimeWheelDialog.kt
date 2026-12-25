@@ -12,12 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.meinestunden.app.R
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -35,6 +37,7 @@ fun TimeWheelDialog(
 
     var selectedHourIndex by remember { mutableStateOf(initialH) }
     var selectedMinuteIndex by remember { mutableStateOf(initialM) }
+    val coroutineScope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -68,9 +71,11 @@ fun TimeWheelDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val h = selectedHourIndex.coerceIn(0, 23)
-                    val m = selectedMinuteIndex.coerceIn(0, 59)
-                    onConfirm(h * 60 + m)
+                    coroutineScope.launch {
+                        val h = selectedHourIndex.coerceIn(0, 23)
+                        val m = selectedMinuteIndex.coerceIn(0, 59)
+                        onConfirm(h * 60 + m)
+                    }
                 }
             ) {
                 Text(stringResource(R.string.ok))
@@ -98,6 +103,7 @@ fun BreakWheelDialog(
 
     val breakItems = baseSteps.map { stringResource(R.string.break_minute_unit, it) }
     var selectedIndex by remember { mutableStateOf(baseSteps.indexOf(initialBreakMinutes).coerceAtLeast(0)) }
+    val coroutineScope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -119,8 +125,10 @@ fun BreakWheelDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val index = selectedIndex.coerceIn(0, baseSteps.size - 1)
-                    onConfirm(baseSteps[index])
+                    coroutineScope.launch {
+                        val index = selectedIndex.coerceIn(0, baseSteps.size - 1)
+                        onConfirm(baseSteps[index])
+                    }
                 }
             ) {
                 Text(stringResource(R.string.ok))

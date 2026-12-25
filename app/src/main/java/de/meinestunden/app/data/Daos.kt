@@ -71,3 +71,21 @@ interface MonthPayslipDao {
     fun getAllForJobFlow(jobId: Long): Flow<List<MonthPayslipEntity>>
     @Delete suspend fun delete(row: MonthPayslipEntity)
 }
+
+@Dao
+interface CustomShiftDao {
+    @Query("SELECT * FROM custom_shifts ORDER BY sort_order ASC, name ASC")
+    fun observeAll(): Flow<List<CustomShiftEntity>>
+
+    @Query("SELECT * FROM custom_shifts ORDER BY sort_order ASC, name ASC")
+    suspend fun getAll(): List<CustomShiftEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(shift: CustomShiftEntity): Long
+
+    @Update
+    suspend fun update(shift: CustomShiftEntity)
+
+    @Delete
+    suspend fun delete(shift: CustomShiftEntity)
+}
