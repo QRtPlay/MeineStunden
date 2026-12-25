@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,6 +106,57 @@ fun carryColor(minutes: Int): Color {
         minutes > 0 -> if (isDark) CarryPositiveDark else CarryPositiveLight
         minutes < 0 -> if (isDark) CarryNegativeDark else CarryNegativeLight
         else -> MaterialTheme.colorScheme.onSurface
+    }
+}
+
+fun dayPriority(entry: DayEntryEntity): Int {
+    if (entry.dayType == "WORK" && HoursCalculator.countsAsWorked(entry)) return 5
+    if (entry.dayType == "SICK") return 4
+    if (entry.dayType == "VACATION") return 3
+    if (entry.dayType == "PUBLIC_HOLIDAY") return 2
+    if (entry.dayType == "WORK" && !HoursCalculator.countsAsWorked(entry)) return 1
+    return 0
+}
+
+@Composable
+fun dayTypeColor(type: String, isWorked: Boolean, isDark: Boolean): Color {
+    return when (type) {
+        "SICK" -> if (isDark) Color(0xFFFFB74D) else Color(0xFFE65100)
+        "VACATION" -> if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)
+        "PUBLIC_HOLIDAY" -> if (isDark) Color(0xFF80CBC4) else Color(0xFF00695C)
+        else -> {
+            if (isWorked) {
+                if (isDark) WorkedGreenDark else WorkedGreenLight
+            } else {
+                if (isDark) PlannedBlueDark else PlannedBlueLight
+            }
+        }
+    }
+}
+
+@Composable
+fun dayTypeContentColor(type: String, isWorked: Boolean, isDark: Boolean): Color {
+    return when (type) {
+        "SICK", "VACATION", "PUBLIC_HOLIDAY" -> {
+            if (isDark) Color.Black else Color.White
+        }
+        else -> {
+            if (isWorked) {
+                if (isDark) WorkedGreenTextDark else WorkedGreenTextLight
+            } else {
+                if (isDark) PlannedBlueTextDark else PlannedBlueTextLight
+            }
+        }
+    }
+}
+
+fun dayTypeLetter(type: String): String {
+    val isDe = Locale.getDefault().language.equals("de", ignoreCase = true)
+    return when (type) {
+        "SICK" -> if (isDe) "K" else "S"
+        "VACATION" -> if (isDe) "U" else "V"
+        "PUBLIC_HOLIDAY" -> if (isDe) "F" else "H"
+        else -> ""
     }
 }
 
@@ -302,6 +354,7 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
     if (selectedDateForEntry != null) {
         AddEntryDialog(
             defaultDate = selectedDateForEntry!!,
+            job = job,
             onDismiss = {
                 selectedDateForEntry = null
                 entryToEditState = null
@@ -479,34 +532,40 @@ fun MonthCalendarView(
                 week.forEach { date ->
                     if (date != null) {
                         val dayEntries = entryMap[date] ?: emptyList()
-                        val hasWorked = dayEntries.any { HoursCalculator.countsAsWorked(it) }
-                        val hasPlanned = dayEntries.any { !HoursCalculator.countsAsWorked(it) }
+                        val dominantEntry = dayEntries.maxByOrNull { dayPriority(it) }
+                        val dayType = dominantEntry?.dayType ?: "WORK"
+                        val isWorked = dominantEntry?.let { HoursCalculator.countsAsWorked(it) } ?: false
+                        val hasEntries = dayEntries.isNotEmpty()
 
-                        val minutes = if (hasWorked) {
-                            dayEntries.filter { HoursCalculator.countsAsWorked(it) }.sumOf { HoursCalculator.entryMinutes(it) }
-                        } else if (hasPlanned) {
-                            dayEntries.filter { !HoursCalculator.countsAsWorked(it) }.sumOf { HoursCalculator.rawEntryMinutes(it) }
+                        val containerColor = if (hasEntries) {
+                            dayTypeColor(dayType, isWorked, isDark)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        val contentColor = if (hasEntries) {
+                            dayTypeContentColor(dayType, isWorked, isDark)
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+
+                        val displayMinutes = if (hasEntries) {
+                            if (dayType == "WORK") {
+                                dayEntries.filter { HoursCalculator.countsAsWorked(it) }.sumOf { HoursCalculator.entryMinutes(it) }
+                            } else {
+                                dominantEntry?.creditedMinutes ?: 0
+                            }
                         } else {
                             0
                         }
 
-                        val containerColor = when {
-                            hasWorked -> if (isDark) WorkedGreenDark else WorkedGreenLight
-                            hasPlanned -> if (isDark) PlannedBlueDark else PlannedBlueLight
-                            else -> MaterialTheme.colorScheme.surfaceVariant
-                        }
-                        val contentColor = when {
-                            hasWorked -> if (isDark) WorkedGreenTextDark else WorkedGreenTextLight
-                            hasPlanned -> if (isDark) PlannedBlueTextDark else PlannedBlueTextLight
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
+                        val letter = if (hasEntries && dayType != "WORK") dayTypeLetter(dayType) else ""
 
                         Card(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clickable { onDateClick(date) },
                             colors = CardDefaults.cardColors(containerColor = containerColor),
-                            elevation = CardDefaults.cardElevation(defaultElevation = if (hasWorked || hasPlanned) 2.dp else 0.dp)
+                            elevation = CardDefaults.cardElevation(defaultElevation = if (hasEntries) 2.dp else 0.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxSize().padding(2.dp),
@@ -518,12 +577,19 @@ fun MonthCalendarView(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = contentColor
                                 )
-                                if (minutes > 0) {
-                                    Text(
-                                        text = HoursCalculator.formatHm(minutes),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = contentColor
-                                    )
+                                if (hasEntries) {
+                                    val textLine = if (dayType != "WORK") {
+                                        if (displayMinutes > 0) "$letter ${HoursCalculator.formatHm(displayMinutes)}" else letter
+                                    } else {
+                                        if (displayMinutes > 0) HoursCalculator.formatHm(displayMinutes) else ""
+                                    }
+                                    if (textLine.isNotEmpty()) {
+                                        Text(
+                                            text = textLine,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = contentColor
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -535,20 +601,41 @@ fun MonthCalendarView(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        // Legend
+        // Legend with all 5 entries
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(modifier = Modifier.size(12.dp).background(if (isDark) WorkedGreenDark else WorkedGreenLight))
+                Box(modifier = Modifier.size(10.dp).background(if (isDark) WorkedGreenDark else WorkedGreenLight))
                 Text(stringResource(R.string.legend_worked), style = MaterialTheme.typography.bodySmall)
             }
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(modifier = Modifier.size(12.dp).background(if (isDark) PlannedBlueDark else PlannedBlueLight))
+                Box(modifier = Modifier.size(10.dp).background(if (isDark) PlannedBlueDark else PlannedBlueLight))
                 Text(stringResource(R.string.legend_planned), style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(modifier = Modifier.size(10.dp).background(if (isDark) Color(0xFFFFB74D) else Color(0xFFE65100)))
+                Text(stringResource(R.string.legend_sick), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(modifier = Modifier.size(10.dp).background(if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)))
+                Text(stringResource(R.string.legend_vacation), style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(modifier = Modifier.size(10.dp).background(if (isDark) Color(0xFF80CBC4) else Color(0xFF00695C)))
+                Text(stringResource(R.string.legend_holiday), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -558,6 +645,7 @@ fun MonthCalendarView(
 @Composable
 fun AddEntryDialog(
     defaultDate: LocalDate,
+    job: JobEntity?,
     onDismiss: () -> Unit,
     onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String) -> Unit,
     entryToEdit: DayEntryEntity? = null
@@ -567,16 +655,29 @@ fun AddEntryDialog(
     var endMin by remember { mutableStateOf(entryToEdit?.endMinute ?: 1020) }  // 17:00 default
     var breakMins by remember { mutableStateOf(entryToEdit?.breakMinutes ?: 0) }
     var dayType by remember { mutableStateOf(entryToEdit?.dayType ?: "WORK") }
-    var creditedStr by remember { mutableStateOf(entryToEdit?.creditedMinutes?.let { HoursCalculator.formatHm(it) } ?: "8:00") }
+
+    val defaultCredited = if (entryToEdit != null) {
+        entryToEdit.creditedMinutes ?: 0
+    } else {
+        if (job?.weeklyContractHours != null && job.weeklyContractHours > 0 && job.workingDaysPerWeek > 0) {
+            ((job.weeklyContractHours * 60) / job.workingDaysPerWeek).toInt()
+        } else {
+            0
+        }
+    }
+    var creditedMin by remember { mutableStateOf(entryToEdit?.creditedMinutes ?: defaultCredited) }
+
     var planned by remember { mutableStateOf(entryToEdit?.planned ?: false) }
     var note by remember { mutableStateOf(entryToEdit?.note ?: "") }
 
     var showStartWheel by remember { mutableStateOf(false) }
     var showEndWheel by remember { mutableStateOf(false) }
     var showBreakWheel by remember { mutableStateOf(false) }
+    var showCreditedWheel by remember { mutableStateOf(false) }
 
     val startLabel = stringResource(R.string.start_time_label)
     val endLabel = stringResource(R.string.end_time_label)
+    val creditedLabel = stringResource(R.string.credited_hours_optional)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -586,10 +687,14 @@ fun AddEntryDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = dayType == "WORK", onClick = { dayType = "WORK" }, label = { Text("Work") })
-                    FilterChip(selected = dayType == "VACATION", onClick = { dayType = "VACATION" }, label = { Text("Vacation") })
-                    FilterChip(selected = dayType == "SICK", onClick = { dayType = "SICK" }, label = { Text("Sick") })
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilterChip(selected = dayType == "WORK", onClick = { dayType = "WORK" }, label = { Text(stringResource(R.string.day_type_work)) })
+                    FilterChip(selected = dayType == "VACATION", onClick = { dayType = "VACATION" }, label = { Text(stringResource(R.string.day_type_vacation)) })
+                    FilterChip(selected = dayType == "SICK", onClick = { dayType = "SICK" }, label = { Text(stringResource(R.string.day_type_sick)) })
+                    FilterChip(selected = dayType == "PUBLIC_HOLIDAY", onClick = { dayType = "PUBLIC_HOLIDAY" }, label = { Text(stringResource(R.string.day_type_holiday)) })
                 }
                 if (dayType == "WORK") {
                     Box(
@@ -654,14 +759,29 @@ fun AddEntryDialog(
                         }
                     }
                 } else {
-                    OutlinedTextField(
-                        value = creditedStr,
-                        onValueChange = { creditedStr = it },
-                        label = { Text("Credited hours (e.g. 8:00)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showCreditedWheel = true }
+                    ) {
+                        OutlinedTextField(
+                            value = HoursCalculator.formatHm(creditedMin),
+                            onValueChange = {},
+                            label = { Text(stringResource(R.string.credited_hours_optional)) },
+                            readOnly = true,
+                            enabled = false,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    val helperText = when (dayType) {
+                        "SICK" -> stringResource(R.string.credited_hours_helper_sick)
+                        "VACATION" -> stringResource(R.string.credited_hours_helper_vacation)
+                        else -> stringResource(R.string.credited_hours_helper_holiday)
+                    }
+                    Text(helperText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 }
+
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
@@ -669,9 +789,12 @@ fun AddEntryDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.planned_shift), modifier = Modifier.weight(1f))
-                    Switch(checked = planned, onCheckedChange = { planned = it })
+
+                if (dayType == "WORK" || dayType == "VACATION") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.planned_shift), modifier = Modifier.weight(1f))
+                        Switch(checked = planned, onCheckedChange = { planned = it })
+                    }
                 }
             }
         },
@@ -681,8 +804,8 @@ fun AddEntryDialog(
                     val startMinVal = if (dayType == "WORK") startMin else null
                     val endMinVal = if (dayType == "WORK") endMin else null
                     val breakMinsVal = if (dayType == "WORK") breakMins else 0
-                    val creditedMins = if (dayType != "WORK") parseTimeMinutes(creditedStr) else null
-                    onSave(date, startMinVal, endMinVal, breakMinsVal, dayType, creditedMins, planned, note)
+                    val creditedMinsVal = if (dayType != "WORK") creditedMin else null
+                    onSave(date, startMinVal, endMinVal, breakMinsVal, dayType, creditedMinsVal, planned, note)
                 }
             ) { Text(stringResource(R.string.save)) }
         },
@@ -723,6 +846,18 @@ fun AddEntryDialog(
             onDismiss = { showBreakWheel = false }
         )
     }
+
+    if (showCreditedWheel) {
+        TimeWheelDialog(
+            initialMinutes = creditedMin,
+            title = creditedLabel,
+            onConfirm = {
+                creditedMin = it
+                showCreditedWheel = false
+            },
+            onDismiss = { showCreditedWheel = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -751,18 +886,27 @@ fun DayDetailDialog(
                     ) {
                         Column {
                             val isWorked = HoursCalculator.countsAsWorked(entry)
-                            val labelPrefix = if (isWorked) stringResource(R.string.worked_label) else stringResource(R.string.planned_label)
+                            val typeLabel = when (entry.dayType) {
+                                "SICK" -> stringResource(R.string.day_type_sick)
+                                "VACATION" -> stringResource(R.string.day_type_vacation)
+                                "PUBLIC_HOLIDAY" -> stringResource(R.string.day_type_holiday)
+                                else -> if (isWorked) stringResource(R.string.worked_label) else stringResource(R.string.planned_label)
+                            }
                             val entryMins = HoursCalculator.rawEntryMinutes(entry)
 
                             val timeStr = if (entry.startMinute != null && entry.endMinute != null) {
                                 val sH = entry.startMinute / 60; val sM = entry.startMinute % 60
                                 val eH = entry.endMinute / 60; val eM = entry.endMinute % 60
                                 String.format(Locale.GERMANY, "%02d:%02d - %02d:%02d", sH, sM, eH, eM)
+                            } else if (entry.dayType != "WORK") {
+                                if (entryMins > 0) HoursCalculator.formatHm(entryMins) else ""
                             } else {
                                 entry.dayType
                             }
                             Text(timeStr, style = MaterialTheme.typography.bodyMedium)
-                            Text("$labelPrefix: ${HoursCalculator.formatHm(entryMins)} h", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            val hoursDisplay = if (entryMins > 0) "${HoursCalculator.formatHm(entryMins)} h" else stringResource(R.string.day_detail_no_hours, typeLabel)
+                            val displayPrefix = if (entry.dayType != "WORK") "$typeLabel:" else "$typeLabel:"
+                            Text("$displayPrefix $hoursDisplay", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             if (!entry.note.isNullOrBlank()) {
                                 Text(entry.note.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                             }

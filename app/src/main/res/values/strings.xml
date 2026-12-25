@@ -57,6 +57,9 @@
     <string name="duration">Duration</string>
     <string name="legend_worked">Worked</string>
     <string name="legend_planned">Planned</string>
+    <string name="legend_sick">Sick</string>
+    <string name="legend_vacation">Vacation</string>
+    <string name="legend_holiday">Holiday</string>
     <string name="worked_label">Worked</string>
     <string name="planned_label">Planned</string>
     <string name="no_deductions_entered_yet">No deductions entered yet.</string>
@@ -127,6 +130,24 @@
     <string name="ends_next_day">Ends the next day</string>
     <string name="start_time_label">Start time</string>
     <string name="end_time_label">End time</string>
+
+    <string name="day_type_work">Work</string>
+    <string name="day_type_vacation">Vacation</string>
+    <string name="day_type_sick">Sick</string>
+    <string name="day_type_holiday">Public holiday</string>
+    <string name="credited_hours_optional">Credited hours (optional)</string>
+    <string name="credited_hours_helper_sick">Leave at 0:00 if you do not know the hours. The day is still marked as sick.</string>
+    <string name="credited_hours_helper_vacation">Leave at 0:00 if you do not know the hours. The day is still marked as vacation.</string>
+    <string name="credited_hours_helper_holiday">Leave at 0:00 if you do not know the hours. The day is still marked as public holiday.</string>
+    <string name="day_detail_no_hours">%1$s (no hours)</string>
+    <string name="pdf_type_sick">(Sick)</string>
+    <string name="pdf_type_vacation">(Vacation)</string>
+    <string name="pdf_type_holiday">(Public holiday)</string>
+    <string name="of_which_sick">of which sick: %1$s (%2$d %3$s)</string>
+    <string name="of_which_vacation">of which vacation: %1$s (%2$d %3$s)</string>
+    <string name="of_which_holiday">of which public holiday: %1$s (%2$d %3$s)</string>
+    <string name="day_singular">day</string>
+    <string name="day_plural">days</string>
 
     <!-- Payslip Dialog -->
     <string name="enter_payslip_data">Enter payslip data</string>

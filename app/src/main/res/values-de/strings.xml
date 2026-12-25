@@ -16,6 +16,7 @@
     <string name="save">Speichern</string>
     <string name="close">Schließen</string>
     <string name="ok">OK</string>
+    <string name="break_col">Pause</string>
     <string name="delete_employer_confirm">%1$s löschen? Alle Stunden, Abrechnungsdaten und Löhne für diesen Arbeitgeber werden unwiderruflich gelöscht.</string>
 
     <!-- Job Dialog -->
@@ -57,6 +58,9 @@
     <string name="duration">Dauer</string>
     <string name="legend_worked">Gearbeitet</string>
     <string name="legend_planned">Geplant</string>
+    <string name="legend_sick">Krank</string>
+    <string name="legend_vacation">Urlaub</string>
+    <string name="legend_holiday">Feiertag</string>
     <string name="worked_label">Gearbeitet</string>
     <string name="planned_label">Geplant</string>
     <string name="no_deductions_entered_yet">Noch keine Abzüge eingegeben.</string>
@@ -79,7 +83,6 @@
     <string name="date_col">Datum</string>
     <string name="day_col">Tag</string>
     <string name="start_col">Beginn</string>
-    <string name="break_col">Pause</string>
     <string name="end_col">Ende</string>
     <string name="hours_col">Stunden</string>
     <string name="paid_hours_label">Bezahlte Stunden: %1$s</string>
@@ -127,6 +130,24 @@
     <string name="ends_next_day">Endet am nächsten Tag</string>
     <string name="start_time_label">Beginn</string>
     <string name="end_time_label">Ende</string>
+
+    <string name="day_type_work">Arbeit</string>
+    <string name="day_type_vacation">Urlaub</string>
+    <string name="day_type_sick">Krank</string>
+    <string name="day_type_holiday">Feiertag</string>
+    <string name="credited_hours_optional">Angerechnete Stunden (optional)</string>
+    <string name="credited_hours_helper_sick">Bei Unkenntnis der Stunden auf 0:00 lassen. Der Tag wird dennoch als krank markiert.</string>
+    <string name="credited_hours_helper_vacation">Bei Unkenntnis der Stunden auf 0:00 lassen. Der Tag wird dennoch als Urlaub markiert.</string>
+    <string name="credited_hours_helper_holiday">Bei Unkenntnis der Stunden auf 0:00 lassen. Der Tag wird dennoch als Feiertag markiert.</string>
+    <string name="day_detail_no_hours">%1$s (ohne Stunden)</string>
+    <string name="pdf_type_sick">(Krank)</string>
+    <string name="pdf_type_vacation">(Urlaub)</string>
+    <string name="pdf_type_holiday">(Feiertag)</string>
+    <string name="of_which_sick">davon krank: %1$s (%2$d %3$s)</string>
+    <string name="of_which_vacation">davon Urlaub: %1$s (%2$d %3$s)</string>
+    <string name="of_which_holiday">davon Feiertag: %1$s (%2$d %3$s)</string>
+    <string name="day_singular">Tag</string>
+    <string name="day_plural">Tage</string>
 
     <!-- Payslip Dialog -->
     <string name="enter_payslip_data">Abrechnungsdaten eingeben</string>
