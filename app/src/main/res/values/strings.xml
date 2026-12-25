@@ -59,6 +59,8 @@
     <string name="legend_planned">Planned</string>
     <string name="worked_label">Worked</string>
     <string name="planned_label">Planned</string>
+    <string name="no_deductions_entered_yet">No deductions entered yet.</string>
+    <string name="no_deductions_entered">No deductions entered</string>
 
     <!-- PDF Export Strings -->
     <string name="export_pdf_title">Export PDF</string>
@@ -77,6 +79,7 @@
     <string name="date_col">Date</string>
     <string name="day_col">Day</string>
     <string name="start_col">Start</string>
+    <string name="break_col">Break</string>
     <string name="end_col">End</string>
     <string name="hours_col">Hours</string>
     <string name="paid_hours_label">Paid hours: %1$s</string>
@@ -126,11 +129,13 @@
     <string name="end_time_label">End time</string>
 
     <!-- Payslip Dialog -->
-    <string name="enter_payslip_data">Abrechnungsdaten eingeben</string>
-    <string name="paid_hours_decimal">Bezahlte Stunden (z.B. 35:30 oder 35,5)</string>
+    <string name="enter_payslip_data">Enter payslip data</string>
+    <string name="paid_hours_decimal">Paid hours (e.g. 35:30 or 35,5)</string>
     <string name="gross_calculated">Brutto (berechnet aus bezahlten Stunden)</string>
     <string name="reset_to_calculated">Reset to calculated</string>
-    <string name="empty_lines_estimate">Leere Zeilen verwenden die Schätzung.</string>
+    <string name="empty_lines_estimate">Empty lines evaluate to zero.</string>
+    <string name="net_minus_deductions_caption">Net = gross minus the deductions you enter.</string>
+    <string name="fill_empty_lines_estimate">Fill empty lines with estimate</string>
     <string name="deductions_exceed_gross">Warning: Total deductions exceed gross income.</string>
     <string name="estimate_hint">Estimate %1$s</string>
     <string name="hours_available_msg">Hours available this month: %1$s (worked + carry-in)</string>
@@ -194,7 +199,7 @@
     <string name="no_backups_found">No backups found in folder.</string>
     <string name="restore">Restore</string>
     <string name="restore_data">Restore Data</string>
-    <string name="restore_from_file">Aus Datei wiederherstellen...</string>
+    <string name="restore_from_file">Restore from file...</string>
     <string name="restore_confirm_title">Restore from backup?</string>
     <string name="restore_confirm_message">Restore from backup? Current data will be replaced by the backup. Proceed?</string>
     <string name="select_date">Select Date</string>
@@ -209,19 +214,21 @@
     <string name="row_custom_shifts_sub_count_one">1 shift</string>
     <string name="row_custom_shifts_sub_empty">No shifts yet</string>
     <string name="custom_shifts_screen_title">Custom shifts</string>
+    <string name="no_custom_shifts_yet">No custom shifts yet</string>
+    <string name="no_custom_shifts_empty">No custom shifts yet. Tap Add to create one.</string>
     <string name="add_custom_shift">Add custom shift</string>
-    <string name="edit_custom_shift">Edit custom shift</string>
-    <string name="no_custom_shifts_yet">No custom shifts yet. Tap Add to create one.</string>
+    <string name="max_shifts_reached">Maximum 20 shifts.</string>
     <string name="shift_name">Shift name</string>
     <string name="shift_name_empty_error">Name cannot be empty.</string>
-    <string name="shift_name_too_long_error">Name must be at most 30 characters.</string>
+    <string name="shift_name_too_long_error">Name must be between 1 and 30 characters.</string>
     <string name="shift_name_duplicate_error">A shift with this name already exists.</string>
+    <string name="edit_custom_shift">Edit custom shift</string>
     <string name="delete_shift_confirm">Delete the shift \'%1$s\'? Hours you already saved with it stay unchanged.</string>
-    <string name="max_shifts_reached">Maximum 20 shifts.</string>
-    <string name="create_shifts_in_settings">Create custom shifts in Settings.</string>
     <string name="shift_summary_format">%1$s - %2$s, break %3$d min</string>
     <string name="shift_summary_format_no_break">%1$s - %2$s</string>
     <string name="chip_shift_format">%1$s %2$s-%3$s</string>
+    <string name="duration_label">Duration: %1$s</string>
+    <string name="create_shifts_in_settings">Create custom shifts in Settings.</string>
 
     <!-- PDF & Warnings -->
     <string name="employee">Employee</string>
@@ -230,8 +237,7 @@
     <string name="date">Date</string>
     <string name="day">Day</string>
     <string name="start">Start</string>
-    <string name="break_col">Break</string>
     <string name="end">End</string>
     <string name="hourly_wage">Hourly Wage</string>
-    <string name="made_with_ai">Mit KI unter menschlicher Aufsicht erstellt. Nur Schätzungen, keine offizielle Lohnabrechnung.</string>
+    <string name="made_with_ai">Estimate only, not an official payslip.</string>
 </resources>

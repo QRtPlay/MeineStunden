@@ -59,6 +59,8 @@
     <string name="legend_planned">Geplant</string>
     <string name="worked_label">Gearbeitet</string>
     <string name="planned_label">Geplant</string>
+    <string name="no_deductions_entered_yet">Noch keine Abzüge eingegeben.</string>
+    <string name="no_deductions_entered">Keine Abzüge eingegeben</string>
 
     <!-- PDF Export Strings -->
     <string name="export_pdf_title">PDF exportieren</string>
@@ -131,7 +133,9 @@
     <string name="paid_hours_decimal">Bezahlte Stunden (z.B. 35:30 oder 35,5)</string>
     <string name="gross_calculated">Brutto (berechnet aus bezahlten Stunden)</string>
     <string name="reset_to_calculated">Auf berechnet zurücksetzen</string>
-    <string name="empty_lines_estimate">Leere Zeilen verwenden die Schätzung.</string>
+    <string name="empty_lines_estimate">Leere Zeilen ergeben 0,00.</string>
+    <string name="net_minus_deductions_caption">Netto = Brutto minus die eingegebenen Abzüge.</string>
+    <string name="fill_empty_lines_estimate">Leere Zeilen mit Schätzung füllen</string>
     <string name="deductions_exceed_gross">Warnung: Gesamtabzüge übersteigen das Bruttoeinkommen.</string>
     <string name="estimate_hint">Schätzung %1$s</string>
     <string name="hours_available_msg">Verfügbare Stunden diesen Monat: %1$s (gearbeitet + Übertrag)</string>
@@ -210,19 +214,21 @@
     <string name="row_custom_shifts_sub_count_one">1 Schicht</string>
     <string name="row_custom_shifts_sub_empty">Noch keine Schichten</string>
     <string name="custom_shifts_screen_title">Eigene Schichten</string>
-    <string name="add_custom_shift">Eigene Schicht hinzufügen</string>
-    <string name="edit_custom_shift">Eigene Schicht bearbeiten</string>
-    <string name="no_custom_shifts_yet">Noch keine eigenen Schichten vorhanden. Tippe auf Hinzufügen, um eine zu erstellen.</string>
+    <string name="no_custom_shifts_yet">Noch keine Schichten</string>
+    <string name="no_custom_shifts_empty">Noch keine eigenen Schichten. Tippe auf Hinzufügen, um eine zu erstellen.</string>
+    <string name="add_custom_shift">Schicht hinzufügen</string>
+    <string name="max_shifts_reached">Maximum 20 Schichten.</string>
     <string name="shift_name">Schichtname</string>
     <string name="shift_name_empty_error">Name darf nicht leer sein.</string>
-    <string name="shift_name_too_long_error">Name darf höchstens 30 Zeichen lang sein.</string>
+    <string name="shift_name_too_long_error">Name muss zwischen 1 und 30 Zeichen lang sein.</string>
     <string name="shift_name_duplicate_error">Eine Schicht mit diesem Namen existiert bereits.</string>
+    <string name="edit_custom_shift">Schicht bearbeiten</string>
     <string name="delete_shift_confirm">Schicht \'%1$s\' löschen? Bereits gespeicherte Stunden bleiben unverändert.</string>
-    <string name="max_shifts_reached">Maximum 20 Schichten.</string>
-    <string name="create_shifts_in_settings">Eigene Schichten in den Einstellungen erstellen.</string>
-    <string name="shift_summary_format">%1$s - %2$s, Pause %3$d Min.</string>
-    <string name="shift_summary_format_no_break">%1$s - %2$s</string>
-    <string name="chip_shift_format">%1$s %2$s-%3$s</string>
+    <string name="shift_summary_format">%1$s – %2$s, Pause %3$d Min.</string>
+    <string name="shift_summary_format_no_break">%1$s – %2$s</string>
+    <string name="chip_shift_format">%1$s %2$s–%3$s</string>
+    <string name="duration_label">Dauer: %1$s</string>
+    <string name="create_shifts_in_settings">Erstelle eigene Schichten in den Einstellungen.</string>
 
     <!-- PDF & Warnings -->
     <string name="employee">Arbeitnehmer</string>

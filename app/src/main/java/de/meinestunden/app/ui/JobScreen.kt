@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -249,6 +247,17 @@ fun JobScreen(viewModel: JobViewModel, onBack: () -> Unit) {
                             Text("${stringResource(R.string.gross)}: ${PayCalculator.formatEuro(fig.grossCents)} | ${stringResource(R.string.deductions)}: -${PayCalculator.formatEuro(fig.deductionsCents)}", style = MaterialTheme.typography.bodySmall)
                             Text("${stringResource(R.string.net)}: ${PayCalculator.formatEuro(fig.netCents)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                         }
+
+                        val p = payslip
+                        val hasNoDeductionsTyped = p == null || (p.wageTaxCents == null && p.soliCents == null && p.churchTaxCents == null && p.healthCents == null && p.careCents == null && p.pensionCents == null && p.unemploymentCents == null)
+                        if (fig.fromPayslip && hasNoDeductionsTyped) {
+                            Text(
+                                stringResource(R.string.no_deductions_entered_yet),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -553,11 +562,6 @@ fun AddEntryDialog(
     onSave: (LocalDate, Int?, Int?, Int, String, Int?, Boolean, String) -> Unit,
     entryToEdit: DayEntryEntity? = null
 ) {
-    val context = LocalContext.current
-    val db = remember { AppDatabase.getInstance(context) }
-    val customShifts by db.customShiftDao().observeAll().collectAsState(initial = emptyList())
-    var selectedShiftId by remember { mutableStateOf<Long?>(null) }
-
     var date by remember { mutableStateOf(defaultDate) }
     var startMin by remember { mutableStateOf(entryToEdit?.startMinute ?: 540) } // 09:00 default
     var endMin by remember { mutableStateOf(entryToEdit?.endMinute ?: 1020) }  // 17:00 default
@@ -588,47 +592,6 @@ fun AddEntryDialog(
                     FilterChip(selected = dayType == "SICK", onClick = { dayType = "SICK" }, label = { Text("Sick") })
                 }
                 if (dayType == "WORK") {
-                    if (customShifts.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.create_shifts_in_settings),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
-                    } else {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        ) {
-                            items(customShifts) { shift ->
-                                val isSelected = (selectedShiftId == shift.id)
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = {
-                                        if (isSelected) {
-                                            selectedShiftId = null
-                                        } else {
-                                            selectedShiftId = shift.id
-                                            startMin = shift.startMinute
-                                            endMin = shift.endMinute
-                                            breakMins = shift.breakMinutes
-                                        }
-                                    },
-                                    label = {
-                                        Text(
-                                            stringResource(
-                                                R.string.chip_shift_format,
-                                                shift.name,
-                                                HoursCalculator.formatHm(shift.startMinute),
-                                                HoursCalculator.formatHm(shift.endMinute)
-                                            )
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -732,7 +695,6 @@ fun AddEntryDialog(
             title = startLabel,
             onConfirm = {
                 startMin = it
-                selectedShiftId = null
                 showStartWheel = false
             },
             onDismiss = { showStartWheel = false }
@@ -745,7 +707,6 @@ fun AddEntryDialog(
             title = endLabel,
             onConfirm = {
                 endMin = it
-                selectedShiftId = null
                 showEndWheel = false
             },
             onDismiss = { showEndWheel = false }
@@ -757,7 +718,6 @@ fun AddEntryDialog(
             initialBreakMinutes = breakMins,
             onConfirm = {
                 breakMins = it
-                selectedShiftId = null
                 showBreakWheel = false
             },
             onDismiss = { showBreakWheel = false }
@@ -875,13 +835,13 @@ private fun EditPayslipDialog(
     val showTax = jobType != "MINI_JOB" || (job?.miniJobEmployerFlatTax == false)
     val showAll = jobType == "FULL_TIME" || jobType == "PART_TIME"
 
-    val taxVal = parseEuroCentsOpt(taxStr) ?: estimate.wageTaxCents
-    val soliVal = parseEuroCentsOpt(soliStr) ?: estimate.soliCents
-    val churchVal = parseEuroCentsOpt(churchStr) ?: estimate.churchTaxCents
-    val healthVal = parseEuroCentsOpt(healthStr) ?: estimate.healthCents
-    val careVal = parseEuroCentsOpt(careStr) ?: estimate.careCents
-    val pensionVal = parseEuroCentsOpt(pensionStr) ?: estimate.pensionCents
-    val unemploymentVal = parseEuroCentsOpt(unemploymentStr) ?: estimate.unemploymentCents
+    val taxVal = parseEuroCentsOpt(taxStr) ?: 0
+    val soliVal = parseEuroCentsOpt(soliStr) ?: 0
+    val churchVal = parseEuroCentsOpt(churchStr) ?: 0
+    val healthVal = parseEuroCentsOpt(healthStr) ?: 0
+    val careVal = parseEuroCentsOpt(careStr) ?: 0
+    val pensionVal = parseEuroCentsOpt(pensionStr) ?: 0
+    val unemploymentVal = parseEuroCentsOpt(unemploymentStr) ?: 0
 
     val totalDeductions = (if (showAll || showTax) taxVal else 0) +
             (if (showAll) soliVal + churchVal + healthVal + careVal + unemploymentVal else 0) +
@@ -892,7 +852,11 @@ private fun EditPayslipDialog(
     val unpaidMinutes = totalMins - parsedPaidMins
     val nextMonthName = yearMonth.plusMonths(1).month.getDisplayName(TextStyle.FULL, Locale.getDefault())
     val carryOutStr = HoursCalculator.formatHm(Math.abs(unpaidMinutes))
-    val carryOutColor = if (unpaidMinutes > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val carryOutColor = when {
+        unpaidMinutes > 0 -> MaterialTheme.colorScheme.primary
+        unpaidMinutes < 0 -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     val carryOutSign = if (unpaidMinutes > 0) "+" else if (unpaidMinutes < 0) "-" else ""
 
     AlertDialog(
@@ -906,7 +870,7 @@ private fun EditPayslipDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    stringResource(R.string.hours_available_msg, totalHoursStr),
+                    stringResource(R.string.hours_available_msg, "$totalHoursStr h"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -960,54 +924,62 @@ private fun EditPayslipDialog(
                     }
                 }
 
+                TextButton(
+                    onClick = {
+                        if (taxStr.isBlank() && (showAll || showTax)) taxStr = String.format(Locale.GERMANY, "%.2f", estimate.wageTaxCents / 100.0)
+                        if (soliStr.isBlank() && showAll) soliStr = String.format(Locale.GERMANY, "%.2f", estimate.soliCents / 100.0)
+                        if (churchStr.isBlank() && showAll) churchStr = String.format(Locale.GERMANY, "%.2f", estimate.churchTaxCents / 100.0)
+                        if (healthStr.isBlank() && showAll) healthStr = String.format(Locale.GERMANY, "%.2f", estimate.healthCents / 100.0)
+                        if (careStr.isBlank() && showAll) careStr = String.format(Locale.GERMANY, "%.2f", estimate.careCents / 100.0)
+                        if (pensionStr.isBlank() && showPension) pensionStr = String.format(Locale.GERMANY, "%.2f", estimate.pensionCents / 100.0)
+                        if (unemploymentStr.isBlank() && showAll) unemploymentStr = String.format(Locale.GERMANY, "%.2f", estimate.unemploymentCents / 100.0)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.fill_empty_lines_estimate))
+                }
+
                 if (showAll || showTax) {
                     DeductionField(
                         label = stringResource(R.string.wage_tax),
                         value = taxStr,
-                        onValueChange = { taxStr = it },
-                        estimateCents = estimate.wageTaxCents
+                        onValueChange = { taxStr = it }
                     )
                 }
                 if (showAll) {
                     DeductionField(
                         label = stringResource(R.string.soli_surcharge),
                         value = soliStr,
-                        onValueChange = { soliStr = it },
-                        estimateCents = estimate.soliCents
+                        onValueChange = { soliStr = it }
                     )
                     DeductionField(
                         label = stringResource(R.string.church_tax),
                         value = churchStr,
-                        onValueChange = { churchStr = it },
-                        estimateCents = estimate.churchTaxCents
+                        onValueChange = { churchStr = it }
                     )
                     DeductionField(
                         label = stringResource(R.string.health_insurance),
                         value = healthStr,
-                        onValueChange = { healthStr = it },
-                        estimateCents = estimate.healthCents
+                        onValueChange = { healthStr = it }
                     )
                     DeductionField(
                         label = stringResource(R.string.care_insurance),
                         value = careStr,
-                        onValueChange = { careStr = it },
-                        estimateCents = estimate.careCents
+                        onValueChange = { careStr = it }
                     )
                 }
                 if (showPension) {
                     DeductionField(
                         label = stringResource(R.string.pension_insurance),
                         value = pensionStr,
-                        onValueChange = { pensionStr = it },
-                        estimateCents = estimate.pensionCents
+                        onValueChange = { pensionStr = it }
                     )
                 }
                 if (showAll) {
                     DeductionField(
                         label = stringResource(R.string.unemployment_insurance),
                         value = unemploymentStr,
-                        onValueChange = { unemploymentStr = it },
-                        estimateCents = estimate.unemploymentCents
+                        onValueChange = { unemploymentStr = it }
                     )
                 }
 
@@ -1040,7 +1012,7 @@ private fun EditPayslipDialog(
                         Text(PayCalculator.formatEuro(netCents), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     Text(
-                        stringResource(R.string.empty_lines_estimate),
+                        stringResource(R.string.net_minus_deductions_caption),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1071,16 +1043,13 @@ private fun EditPayslipDialog(
 private fun DeductionField(
     label: String,
     value: String,
-    onValueChange: (String) -> Unit,
-    estimateCents: Int
+    onValueChange: (String) -> Unit
 ) {
-    val estimateEuro = PayCalculator.formatEuro(estimateCents)
-    val hintText = stringResource(R.string.estimate_hint, estimateEuro)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        placeholder = { Text(hintText, color = MaterialTheme.colorScheme.outline) },
+        placeholder = { Text("0,00", color = MaterialTheme.colorScheme.outline) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth()

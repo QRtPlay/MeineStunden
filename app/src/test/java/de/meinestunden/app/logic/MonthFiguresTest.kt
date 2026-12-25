@@ -31,9 +31,9 @@ class MonthFiguresTest {
         assertEquals(480, figures.hoursMinutes)
         assertEquals(60, figures.carriedInMinutes)
         assertEquals(540, figures.totalMinutes)
-        assertEquals(0, figures.paidMinutes) // paid = 0 when not entered (never automatic)
-        assertEquals(0, figures.unpaidMinutes) // unpaid = 0 when paid not entered
-        assertEquals(13500, figures.grossCents) // totalMinutes (540) / 60 * 1500 = 9 * 1500 = 13500 cents (135.00 €)
+        assertEquals(0, figures.paidMinutes)
+        assertEquals(0, figures.unpaidMinutes)
+        assertEquals(13500, figures.grossCents)
         assertTrue(figures.deductionsCents > 0)
         assertTrue(figures.netCents > 0)
     }
@@ -52,8 +52,8 @@ class MonthFiguresTest {
         assertEquals(480, figures.hoursMinutes)
         assertEquals(480, figures.totalMinutes)
         assertEquals(400, figures.paidMinutes)
-        assertEquals(80, figures.unpaidMinutes) // total - paid = 480 - 400 = 80 when paid entered
-        assertEquals(10000, figures.grossCents) // 400 mins / 60 * 1500 = 10000 cents
+        assertEquals(80, figures.unpaidMinutes)
+        assertEquals(10000, figures.grossCents)
     }
 
     @Test
@@ -68,8 +68,8 @@ class MonthFiguresTest {
 
         assertTrue(figures.fromPayslip)
         assertEquals(20000, figures.grossCents)
-        assertTrue(figures.deductionsCents > 0) // estimated
-        assertEquals(20000 - figures.deductionsCents, figures.netCents)
+        assertEquals(0, figures.deductionsCents) // empty lines evaluate to zero
+        assertEquals(20000, figures.netCents)
     }
 
     @Test
@@ -98,12 +98,11 @@ class MonthFiguresTest {
         assertEquals(480, figures.paidMinutes)
         assertEquals(25000, figures.grossCents)
         assertEquals(3000 + 0 + 0 + 2000 + 500 + 2500 + 300, figures.deductionsCents)
-        assertEquals(16700, figures.netCents)
+        assertEquals(25000 - (3000 + 2000 + 500 + 2500 + 300), figures.netCents)
     }
 
     @Test
     fun testPayslipRemoved() {
-        // When payslip is deleted (null), figures revert to estimate (paid = 0)
         val figures = MonthFiguresCalculator.computeMonthFigures(
             entries = sampleEntries,
             wages = sampleWages,
@@ -114,6 +113,6 @@ class MonthFiguresTest {
         assertFalse(figures.fromPayslip)
         assertEquals(480, figures.totalMinutes)
         assertEquals(0, figures.paidMinutes)
-        assertEquals(12000, figures.grossCents) // 480 / 60 * 1500 = 12000 cents
+        assertEquals(12000, figures.grossCents)
     }
 }

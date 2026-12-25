@@ -197,49 +197,64 @@ object PdfExporter {
                 val isStudent = jobType == "STUDENT"
                 val flatTax = job.miniJobEmployerFlatTax
 
-                val wageTax = payslip?.wageTaxCents ?: figures.estimate.wageTaxCents
-                val soli = payslip?.soliCents ?: figures.estimate.soliCents
-                val church = payslip?.churchTaxCents ?: figures.estimate.churchTaxCents
-                val health = payslip?.healthCents ?: figures.estimate.healthCents
-                val care = payslip?.careCents ?: figures.estimate.careCents
-                val pension = payslip?.pensionCents ?: figures.estimate.pensionCents
-                val unemployment = payslip?.unemploymentCents ?: figures.estimate.unemploymentCents
+                val hasAnyTypedDeduction = payslip != null && (
+                    payslip.wageTaxCents != null ||
+                    payslip.soliCents != null ||
+                    payslip.churchTaxCents != null ||
+                    payslip.healthCents != null ||
+                    payslip.careCents != null ||
+                    payslip.pensionCents != null ||
+                    payslip.unemploymentCents != null
+                )
 
-                fun drawDeductionLine(label: String, amountCents: Int) {
-                    if (amountCents > 0 || payslip != null) {
-                        canvas.drawText(label, 50f, y, paint)
-                        canvas.drawText(PayCalculator.formatEuro(amountCents), 450f, y, rightPaint)
-                        y += 16f
-                    }
+                fun drawTypedLine(label: String, amountCents: Int) {
+                    canvas.drawText(label, 50f, y, paint)
+                    canvas.drawText(PayCalculator.formatEuro(amountCents), 450f, y, rightPaint)
+                    y += 16f
                 }
 
-                if (!isMiniJob) {
-                    drawDeductionLine(locContext.getString(R.string.wage_tax), wageTax)
-                    if (soli > 0) drawDeductionLine(locContext.getString(R.string.soli_surcharge), soli)
-                    if (church > 0) drawDeductionLine(locContext.getString(R.string.church_tax), church)
+                if (figures.fromPayslip && !hasAnyTypedDeduction) {
+                    canvas.drawText(locContext.getString(R.string.no_deductions_entered), 50f, y, paint)
+                    y += 16f
+                } else if (!figures.fromPayslip) {
+                    // Estimate mode
+                    val estTax = figures.estimate.wageTaxCents
+                    val estSoli = figures.estimate.soliCents
+                    val estChurch = figures.estimate.churchTaxCents
+                    val estHealth = figures.estimate.healthCents
+                    val estCare = figures.estimate.careCents
+                    val estPension = figures.estimate.pensionCents
+                    val estUnemp = figures.estimate.unemploymentCents
 
-                    if (isPrivate) {
-                        val privPrem = payslip?.healthCents ?: figures.estimate.privateInsuranceCents
-                        drawDeductionLine(locContext.getString(R.string.private_insurance_entered), privPrem)
+                    if (!isMiniJob) {
+                        if (estTax > 0) drawTypedLine(locContext.getString(R.string.wage_tax), estTax)
+                        if (estSoli > 0) drawTypedLine(locContext.getString(R.string.soli_surcharge), estSoli)
+                        if (estChurch > 0) drawTypedLine(locContext.getString(R.string.church_tax), estChurch)
+                        if (isPrivate) {
+                            drawTypedLine(locContext.getString(R.string.private_insurance_entered), figures.estimate.privateInsuranceCents)
+                        } else {
+                            if (estHealth > 0) drawTypedLine(locContext.getString(R.string.health_insurance), estHealth)
+                            if (estCare > 0) drawTypedLine(locContext.getString(R.string.care_insurance), estCare)
+                        }
+                        if (estPension > 0) drawTypedLine(locContext.getString(R.string.pension_insurance), estPension)
+                        if (!isStudent && estUnemp > 0) drawTypedLine(locContext.getString(R.string.unemployment_insurance), estUnemp)
                     } else {
-                        drawDeductionLine(locContext.getString(R.string.health_insurance), health)
-                        drawDeductionLine(locContext.getString(R.string.care_insurance), care)
-                    }
-
-                    if (!isStudent) {
-                        drawDeductionLine(locContext.getString(R.string.pension_insurance), pension)
-                        drawDeductionLine(locContext.getString(R.string.unemployment_insurance), unemployment)
-                    } else {
-                        drawDeductionLine(locContext.getString(R.string.pension_insurance), pension)
+                        if (!flatTax && estTax > 0) drawTypedLine(locContext.getString(R.string.wage_tax), estTax)
+                        if (!job.miniJobPensionOptOut && estPension > 0) drawTypedLine(locContext.getString(R.string.pension_insurance), estPension)
                     }
                 } else {
-                    // Mini job
-                    if (!flatTax) {
-                        drawDeductionLine(locContext.getString(R.string.wage_tax), wageTax)
+                    // From payslip mode: only typed lines
+                    payslip?.wageTaxCents?.let { drawTypedLine(locContext.getString(R.string.wage_tax), it) }
+                    payslip?.soliCents?.let { drawTypedLine(locContext.getString(R.string.soli_surcharge), it) }
+                    payslip?.churchTaxCents?.let { drawTypedLine(locContext.getString(R.string.church_tax), it) }
+                    if (isPrivate) {
+                        payslip?.healthCents?.let { drawTypedLine(locContext.getString(R.string.private_insurance_entered), it) }
+                    } else {
+                        payslip?.healthCents?.let { drawTypedLine(locContext.getString(R.string.health_insurance), it) }
+                        payslip?.careCents?.let { drawTypedLine(locContext.getString(R.string.care_insurance), it) }
                     }
-                    if (!job.miniJobPensionOptOut) {
-                        drawDeductionLine(locContext.getString(R.string.pension_insurance), pension)
-                    }
+                    payslip?.pensionCents?.let { drawTypedLine(locContext.getString(R.string.pension_insurance), it) }
+                    payslip?.unemploymentCents?.let { drawTypedLine(locContext.getString(R.string.unemployment_insurance), it) }
                 }
 
                 canvas.drawText(locContext.getString(R.string.total_deductions), 40f, y, boldPaint)

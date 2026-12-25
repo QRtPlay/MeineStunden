@@ -42,22 +42,6 @@ object MonthFiguresCalculator {
 
         val baseMinutesForGross = if (hasUserPaid) paidMinutes else totalMinutes
         val defaultGross = (baseMinutesForGross.toLong() * wageCents / 60L).toInt()
-        val grossCents = payslip?.grossCents ?: defaultGross
-
-        val estimate = PayCalculator.calculate(grossCents, year = year, userSettings = userSettings, job = job)
-
-        val tax = payslip?.wageTaxCents ?: estimate.wageTaxCents
-        val soli = payslip?.soliCents ?: estimate.soliCents
-        val church = payslip?.churchTaxCents ?: estimate.churchTaxCents
-        val health = payslip?.healthCents ?: estimate.healthCents
-        val care = payslip?.careCents ?: estimate.careCents
-        val pension = payslip?.pensionCents ?: estimate.pensionCents
-        val unemployment = payslip?.unemploymentCents ?: estimate.unemploymentCents
-
-        val deductionsCents = tax + soli + church + health + care + pension + unemployment
-
-        val defaultNet = (grossCents - deductionsCents).coerceAtLeast(0)
-        val netCents = payslip?.netCents ?: defaultNet
 
         val fromPayslip = payslip != null && (
             payslip.paidMinutes != null ||
@@ -68,9 +52,31 @@ object MonthFiguresCalculator {
             payslip.healthCents != null ||
             payslip.careCents != null ||
             payslip.pensionCents != null ||
-            payslip.unemploymentCents != null ||
-            payslip.netCents != null
+            payslip.unemploymentCents != null
         )
+
+        val grossCents = if (fromPayslip) {
+            payslip?.grossCents ?: defaultGross
+        } else {
+            defaultGross
+        }
+
+        val estimate = PayCalculator.calculate(grossCents, year = year, userSettings = userSettings, job = job)
+
+        val deductionsCents = if (fromPayslip) {
+            val tax = payslip?.wageTaxCents ?: 0
+            val soli = payslip?.soliCents ?: 0
+            val church = payslip?.churchTaxCents ?: 0
+            val health = payslip?.healthCents ?: 0
+            val care = payslip?.careCents ?: 0
+            val pension = payslip?.pensionCents ?: 0
+            val unemployment = payslip?.unemploymentCents ?: 0
+            tax + soli + church + health + care + pension + unemployment
+        } else {
+            estimate.wageTaxCents + estimate.soliCents + estimate.churchTaxCents + estimate.healthCents + estimate.careCents + estimate.pensionCents + estimate.unemploymentCents
+        }
+
+        val netCents = (grossCents - deductionsCents).coerceAtLeast(0)
 
         return MonthFigures(
             hoursMinutes = hoursMinutes,
