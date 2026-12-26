@@ -5,7 +5,7 @@ Private working-hours tracker for employees in Germany (Android). Offline, no ad
 [![Android 12+](https://img.shields.io/badge/Android-12%2B-blue.svg)](https://developer.android.com/about/versions/12)
 [![Made with AI](https://img.shields.io/badge/Made%20with-AI-orange.svg)](https://github.com)
 
-> **AI disclosure**: This app was made with AI under human supervision and testing. It may contain mistakes.
+> **AI disclosure**: Made with AI under human supervision.
 
 > **Disclaimer**: Estimates only. Wage tax, social contributions and net pay shown in the app are ESTIMATES, not an official payslip and not tax or legal advice. The calculations have not been checked by a tax advisor. Always compare with your real payslip.
 > 
@@ -14,15 +14,24 @@ Private working-hours tracker for employees in Germany (Android). Offline, no ad
 ---
 
 ## Features
-- Several employers
-- Job types: full-time, part-time, Mini job, student job
-- Daily hours via calendar
-- Planned shifts
-- Carry-over of over- and underpaid hours
-- Estimate and payslip entry
-- PDF summaries
-- Backup and restore to a folder you choose
-- German and English
+- Multiple employers and job types (full-time, part-time, Mini job, student job)
+- Daily hours entry via calendar with worked, planned, sick, vacation, and public holiday days
+- Custom shift templates for rapid logging
+- Carry-over of over- and underpaid hours between months
+- Estimate calculation and manual payslip entry with dynamic deductions and live net
+- Professional PDF summaries (Timesheet and Payslip) in German and English
+- Backup and restore to a folder of your choice
+- German and English localization with automatic phone language selection
+
+---
+
+## Screenshots
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/01_home.png" width="200"><br>Home screen with employers | <img src="docs/screenshots/02_month.png" width="200"><br>Month calendar view | <img src="docs/screenshots/03_add_hours.png" width="200"><br>Add hours dialog |
+| <img src="docs/screenshots/04_time_wheel.png" width="200"><br>Time wheel picker | <img src="docs/screenshots/05_payslip_entry.png" width="200"><br>Payslip entry dialog | <img src="docs/screenshots/06_custom_shifts.png" width="200"><br>Custom shifts screen |
+| <img src="docs/screenshots/07_settings.png" width="200"><br>Settings screen | <img src="docs/screenshots/08_payslip_pdf.png" width="200"><br>Estimated payslip PDF | <img src="docs/screenshots/09_timesheet_pdf.png" width="200"><br>Timesheet PDF |
+| <img src="docs/screenshots/10_month_de.png" width="200"><br>German locale view | | |
 
 ---
 
@@ -73,4 +82,4 @@ See [PRIVACY.md](PRIVACY.md).
 **MeineStunden** ist ein privater Arbeitsstunden- und Gehalts-Tracker für Arbeitnehmer in Deutschland (Android). Offline, werbefrei, ohne Account.
 - **Mit KI unter menschlicher Aufsicht erstellt.**
 - **Schätzung statt Lohnabrechnung**: Alle Berechnungen sind unverbindliche Schätzungen und keine offizielle Lohnabrechnung.
-- **Installation**: Über die [Releases-Seite](https://github.com/meinestunden/MeineStunden/releases/latest) herunterladen und installieren (Android 12+).
+- **Installation**: Über die [Releases-Seite](https://github.com/QRtPlay/MeineStunden/releases/latest) herunterladen und installieren (Android 12+).

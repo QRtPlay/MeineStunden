@@ -17,8 +17,8 @@ android {
         applicationId = "de.meinestunden.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
         resourceConfigurations.addAll(listOf("en", "de"))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

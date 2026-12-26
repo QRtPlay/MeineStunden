@@ -310,7 +310,7 @@ object PdfExporter {
                 canvas.drawText(footer1, 40f, y, Paint(paint).apply { textSize = 9f; color = Color.DKGRAY })
                 y += 14f
                 val insText = if (isPrivate) locContext.getString(R.string.private_insurance) else locContext.getString(R.string.statutory_insurance)
-                val churchBasis = if (churchMember) locContext.getString(R.string.church_yes) else locContext.getString(R.string.church_no)
+                val churchBasis = if (churchMember) locContext.getString(R.string.church_tax_yes) else locContext.getString(R.string.church_tax_no)
                 val footer2 = locContext.getString(R.string.footer_basis_format, romanTaxClass(taxClass), job.federalState, churchBasis, childrenUnder25, insText)
                 canvas.drawText(footer2, 40f, y, Paint(paint).apply { textSize = 9f; color = Color.DKGRAY })
             }
@@ -344,7 +344,7 @@ object PdfExporter {
         val validEntries = entries.filter { HoursCalculator.countsAsWorked(it) && !it.planned }
 
         val pdfDocument = PdfDocument()
-        val rowsPerPage = 16
+        val rowsPerPage = 14
         val totalPages = if (validEntries.isEmpty()) 1 else (validEntries.size + rowsPerPage - 1) / rowsPerPage
         val actualTotalPages = maxOf(1, totalPages)
 
@@ -359,6 +359,11 @@ object PdfExporter {
             }
             val titlePaint = Paint().apply {
                 textSize = 16f
+                isFakeBoldText = true
+                color = Color.BLACK
+            }
+            val boldPaint = Paint().apply {
+                textSize = 12f
                 isFakeBoldText = true
                 color = Color.BLACK
             }
@@ -386,11 +391,11 @@ object PdfExporter {
             y += 25f
 
             // Table Header
-            canvas.drawText(locContext.getString(R.string.date_col), 30f, y, paint)
-            canvas.drawText(locContext.getString(R.string.start_col), 110f, y, paint)
-            canvas.drawText(locContext.getString(R.string.break_col), 170f, y, paint)
-            canvas.drawText(locContext.getString(R.string.end_col), 230f, y, paint)
-            canvas.drawText(locContext.getString(R.string.hours_col), 290f, y, paint)
+            canvas.drawText(locContext.getString(R.string.date_col), 30f, y, boldPaint)
+            canvas.drawText(locContext.getString(R.string.start_col), 110f, y, boldPaint)
+            canvas.drawText(locContext.getString(R.string.break_col), 170f, y, boldPaint)
+            canvas.drawText(locContext.getString(R.string.end_col), 230f, y, boldPaint)
+            canvas.drawText(locContext.getString(R.string.hours_col), 290f, y, boldPaint)
             y += 12f
             canvas.drawLine(30f, y, 565f, y, paint)
             y += 18f
@@ -424,7 +429,7 @@ object PdfExporter {
             canvas.drawLine(30f, y, 565f, y, paint)
             y += 20f
 
-            // If last page, draw Timesheet Summary Block (Part A)
+            // If last page, draw Timesheet Summary Block (Part A) with at least 10 pt space below box and same font size for of-which lines
             if (pageIndex == actualTotalPages) {
                 // 1. Hours month
                 val hoursMonthStr = locContext.getString(R.string.hours_month_label, monthName, yearMonth.year, "${HoursCalculator.formatHm(figures.hoursMinutes)} h")
@@ -456,9 +461,9 @@ object PdfExporter {
                 val boxRect = RectF(30f, y, 565f, y + boxHeight)
                 canvas.drawRect(boxRect, borderPaint)
                 canvas.drawText(totalInclText, 42f, y + 21f, boldBoxPaint)
-                y += boxHeight + 6f
+                y += boxHeight + 10f // at least 10 pt space below the box
 
-                // 5. of which sick/vacation/holiday lines if any
+                // 5. of which sick/vacation/holiday lines in the SAME font size as other summary lines (paint)
                 val sickEntries = entries.filter { it.dayType == "SICK" }
                 val vacationEntries = entries.filter { it.dayType == "VACATION" }
                 val holidayEntries = entries.filter { it.dayType == "PUBLIC_HOLIDAY" }
@@ -469,8 +474,8 @@ object PdfExporter {
                         val count = list.size
                         val dayWord = if (count == 1) locContext.getString(R.string.day_singular) else locContext.getString(R.string.day_plural)
                         val line = locContext.getString(templateResId, "${HoursCalculator.formatHm(totalMins)} h", count, dayWord)
-                        canvas.drawText(line, 30f, y, Paint(paint).apply { color = Color.DKGRAY; textSize = 10f })
-                        y += 16f
+                        canvas.drawText(line, 30f, y, paint) // same font size as paint
+                        y += 18f
                     }
                 }
                 drawOfWhich(sickEntries, R.string.of_which_sick)
